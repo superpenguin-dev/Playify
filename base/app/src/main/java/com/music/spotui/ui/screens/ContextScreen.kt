@@ -812,8 +812,8 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
     // An own playlist in its own order: its songs can be moved by hand, a handle on each while
     // "Move" is on (asked on Discord).
     var moving by remember(p.uri) { mutableStateOf(false) }
-    val canMove = !hasLocalAdditions && remember(p, vm.editableContext.value, sort, find) {
-        PlaylistReorder.allowed(p.type, vm.editableContext.value, p.isBlend, sort.isCustom, p.complete, find, p.tracks.map { it.rowUid })
+    val canMove = remember(p, vm.editableContext.value, sort, find, hasLocalAdditions) {
+        !hasLocalAdditions && PlaylistReorder.allowed(p.type, vm.editableContext.value, p.isBlend, sort.isCustom, p.complete, find, p.tracks.map { it.rowUid })
     }
     val reordering = moving && canMove
     // Unique and stable for a given list: a playlist can hold the same song twice (the id alone
