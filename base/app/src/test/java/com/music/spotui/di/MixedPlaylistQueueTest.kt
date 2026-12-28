@@ -142,7 +142,11 @@ class MixedPlaylistQueueTest {
         val grey = spotifySong(2, "grey", playable = false)
         val normal = spotifySong(3, "normal")
 
-        val rows = MixedQueuePlan.playableEntries(listOf(local, grey, normal)) { false } { it.spotifyTrackId == "grey" }
+        val rows = MixedQueuePlan.playableEntries(
+            listOf(local, grey, normal),
+            downloaded = { false },
+            hasAudioSource = { it.spotifyTrackId == "grey" },
+        )
         assertEquals(listOf(local, grey, normal), rows)
         assertTrue(MixedQueuePlan.isMixed(rows) { it.spotifyTrackId == "grey" })
 
