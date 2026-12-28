@@ -1201,7 +1201,9 @@ class Api constructor(
         if (trackId.isBlank()) return null
         CanvasCache.map[trackId]?.let { return it.value }
         if (!ready()) return null
-        val url = runCatching { api.extras.canvas("spotify:track:$trackId")?.videoUrl }.getOrNull()
+        // Cache a successful "no Canvas" answer, but never cache a transient auth/network
+        // failure as if Spotify had no video for this track.
+        val url = api.extras.canvas("spotify:track:$trackId")?.videoUrl
         CanvasCache.map[trackId] = CanvasCache.Entry(url)
         return url
     }
