@@ -1763,6 +1763,7 @@ object SongPlayer {
             }
             return
         }
+        if (routedId != null && skipUnavailablePlaylistTrack(routedId, songs, contextUri.orEmpty())) return
         if (routedId != null && refusedWithoutAccountPlayer(songs?.firstOrNull { it.spotifyTrackId == routedId }?.title, routedId)) return
         if (askExtensions && routedId != null) com.music.spotui.extensions.Extensions.audioSkipped()?.let {
             AppLog.d("audio: $it, Spotify plays $routedId")
@@ -1831,6 +1832,33 @@ object SongPlayer {
         return true
     }
 
+    /**
+     * Spotify's market flag is only a hint for its own player. A grey row can still be resolved
+     * by an audio-source extension. If every source misses, advance to the next row instead of
+     * asking Spotify to play a recording it has already marked unavailable.
+     */
+    private fun skipUnavailablePlaylistTrack(trackId: String, songs: List<SongsModel>?, contextUri: String): Boolean {
+        val list = songs ?: return false
+        val picked = list.firstOrNull { it.spotifyTrackId == trackId } ?: return false
+        if (picked.playable) return false
+        if (MixedPlaylistQueue.active) {
+            MixedPlaylistQueue.step(forward = true)
+            return true
+        }
+        val at = list.indexOf(picked)
+        val next = (list.drop(at + 1) + list.take(at)).firstOrNull { candidate ->
+            candidate.spotifyTrackId.isNotBlank() &&
+                (candidate.playable || com.music.spotui.extensions.Extensions.hasAudioSource(
+                    com.music.spotui.data.offline.OfflineSongKey.of(candidate)))
+        }
+        if (next != null) {
+            playSong(next.url, contextUri = contextUri, songs = list, askExtensions = true)
+        } else {
+            audioSourcesUnavailable()
+        }
+        return true
+    }
+
     private fun audioSourcesUnavailable() {
         routeAsk.incrementAndGet(); routingState.value = null; routingSongs = null
         playing = false; bufferingState.value = false
@@ -1893,6 +1921,7 @@ object SongPlayer {
                     if (!ytm) spotifyPlayed.add(trackId)
                     routingState.value = null; routingSongs = null
                     spotifyFallbackId = trackId.takeUnless { ytm }
+                    if (!ytm && skipUnavailablePlaylistTrack(trackId, songs, contextUri)) return@post
                     fallback()
                 }
             }
@@ -4424,7 +4453,9 @@ object SongPlayer {
         Haptics.confirm()
         scope.launch {
             val local = LocalPlayer.active.value
-            val rows = songs.filter { it.playable && !it.isUnmatchedLocal }
+            // Keep grey Spotify rows in the queue. Spotify may reject them, but an
+            // audio-source extension can still provide the recording.
+            val rows = songs.filter { !it.isUnmatchedLocal }
             val files = if (local && rows.any { it.isDeviceFile })
                 runCatching { com.music.spotui.data.local.LocalMusic.tracks(Graph.app) }.getOrDefault(emptyList()).associateBy { com.music.spotui.data.local.LocalFileMatch.key(it) }
             else emptyMap()
