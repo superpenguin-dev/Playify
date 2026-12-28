@@ -1916,11 +1916,11 @@ object SongPlayer {
             if (!played) main.post {
                 if (isLatest()) {
                     val ytm = com.music.spotui.data.offline.OfflineSongKey.ytmUri(trackId) != null
+                    routingState.value = null; routingSongs = null
                     if (!ytm && skipUnavailablePlaylistTrack(trackId, songs, contextUri)) return@post
                     if (!ytm && refusedWithoutAccountPlayer(song?.title, trackId)) return@post
                     AppLog.d("audio: no extension had ${song?.title ?: trackId}, the account player takes over")
                     if (!ytm) spotifyPlayed.add(trackId)
-                    routingState.value = null; routingSongs = null
                     spotifyFallbackId = trackId.takeUnless { ytm }
                     fallback()
                 }
