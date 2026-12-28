@@ -1,4 +1,4 @@
 <resources>
-    <string name="artwork_loop_title">Animate album artwork</string>
-    <string name="artwork_loop_detail">Slowly zoom and drift the original album cover while a song plays.</string>
+    <string name="artwork_loop_title">Spotify Canvas artwork</string>
+    <string name="artwork_loop_detail">Play Spotify's short looping video instead of the still cover when a track has a Canvas.</string>
 </resources>
