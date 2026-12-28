@@ -610,7 +610,7 @@ class ContextViewModel(
         }
         if (order != null) state.updateQueue(sort.apply(p.tracks))
         // The audio-source extensions were asked already (or the phone is offline): Spotify plays.
-        SongPlayer.playSong(song.url, contextUri = p.uri, order = order, askExtensions = false)
+        SongPlayer.playSong(song.url, contextUri = p.uri, order = order, songs = sort.apply(p.tracks), askExtensions = false)
         state.updateSongState(song.coverUri, song.title, song.singer, true, song.id, 0, song.album)
     }
 }
