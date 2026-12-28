@@ -1,6 +1,5 @@
 package com.music.spotui.di
 import app.myspoti.host.android.AppLog
-
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -32,7 +31,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
-
 /**
  * The UI's player facade over two players. [LocalPlayer] (the AutoMix engine) plays the
  * extensions' streams, the phone's files and the downloads, and is the one heard for them. The
@@ -98,13 +96,11 @@ object SongPlayer {
     private const val AD_SHOW_AFTER_MS = 2_000L
     /** After a local file starts, engine states this recent still predate the pause. */
     private const val LOCAL_GRACE_MS = 2500L
-   
     /**
      * After the Spotify page (re)loaded, its states are the session restored, not a command from
      * another device: the local player is not stopped for them (see engineWhileLocal).
      */
     private const val PAGE_TAKEOVER_GRACE_MS = 10_000L
-    
     /** An answered command's state reaches the app within this (see [reconcile]). */
     private const val COMMAND_SETTLE_MS = 1_500L
     /** A hold's end is checked this long after it, so the hold is over by then (see [reconcile]). */
@@ -127,16 +123,13 @@ object SongPlayer {
     private const val CAR_QUEUE_MAX = 50
     /** A burst of queue changes (a skip, a list loading) reaches the car once, this long after its last one. */
     private const val CAR_QUEUE_SETTLE_MS = 300L
-
     private val api: MyspotiApi get() = MyspotiRuntime.api
     private val scope get() = MyspotiRuntime.scope
-
     // ── Player state ──
     @Volatile private var playing = false
     private val bufferingState = mutableStateOf(false)
     /** Observable startup state: visual lookups wait for the audio transport. */
     val isBuffering: Boolean get() = bufferingState.value
-
     /**
      * An ad break is on (T4). The page publishes no track while one plays — the song before it
      * stays in the state, buffering — so the screens show this instead of that stale song.
@@ -153,22 +146,17 @@ object SongPlayer {
     @Volatile var currentContextUri: String = ""
         private set
     @Volatile private var stateSeen = false
-
     // A track the user just picked: the player reports the previous one for a moment,
     // which must not overwrite the optimistic now-playing state.
     @Volatile private var pendingTrackId: String? = null
     @Volatile private var pendingItemUri: String? = null
     @Volatile private var pendingUntil = 0L
-
     // After play / pause the player reports the old state for a moment; keep the requested one.
     @Volatile private var wantPlayingUntil = 0L
     @Volatile private var wantPausedUntil = 0L
-
     private fun intendPlaying() { wantPlayingUntil = SystemClock.elapsedRealtime() + 4000; wantPausedUntil = 0; reconcileAfter(intentEnded, 4000) }
     private fun intendPaused() { wantPausedUntil = SystemClock.elapsedRealtime() + 1500; wantPlayingUntil = 0; reconcileAfter(intentEnded, 1500) }
-
     private val mirrorPauseGuard = MirrorPauseGuard()
-
     /**
      * Puts the screen back on what the page last said once a hold is over (a play or pause
      * wanted, a song shown before it plays). The page pushes changes only, and a state read again
@@ -204,17 +192,14 @@ object SongPlayer {
         main.removeCallbacks(check)
         main.postDelayed(check, ms.coerceAtLeast(0L) + RECONCILE_MARGIN_MS)
     }
-
     /**
      * Not heard yet: the page buffers, its sound stands still, or a play is wanted that the page
      * has not started. The clock waits and the screens show the song loading.
      */
     private fun waiting(s: PlayerState) = s.isBuffering || soundStalled || (playing && s.isPaused)
-
     /** Myspoti itself asked the engine to play lately (a pick, a play, a skip): not another device's doing. */
     fun engineIntended(): Boolean =
         SystemClock.elapsedRealtime() < wantPlayingUntil || pendingTrackId != null || resumeWhenReady
-
     private fun resolvePlaying(paused: Boolean): Boolean {
         val now = SystemClock.elapsedRealtime()
         if (now < wantPlayingUntil) {
@@ -227,14 +212,11 @@ object SongPlayer {
         }
         return !paused
     }
-
     // Context (album/playlist/artist/liked) a track was listed in, so playing it keeps
     // Spotify's own queue and autoplay for that context.
     private val contextRegistry = ConcurrentHashMap<String, String>()
-
     /** Queue items of the local player (downloads, Local Files). */
     const val LOCAL = "local"
-
     /** Spotify's real queue. */
     data class QueueItem(val song: SongsModel, val uri: String, val uid: String, val provider: String)
     data class EngineQueue(
@@ -247,7 +229,6 @@ object SongPlayer {
     )
     private val _queue = mutableStateOf(EngineQueue())
     private var apiQueue: app.myspoti.api.Queue? = null
-
     /** What the now-playing screen needs beyond the track itself. */
     data class NowPlaying(
         val contextUri: String = "",
@@ -266,7 +247,6 @@ object SongPlayer {
     private const val CONTEXT_FALLBACK_PROVIDER = "context_fallback"
     private var carQueue: List<QueueItem> = emptyList()
     private val carFallbackSongs = mutableStateOf<Pair<String, List<SongsModel>>?>(null)
-
     internal fun updateCarFallbackSongs(contextUri: String, songs: List<SongsModel>) {
         if (contextUri.isBlank() || songs.isEmpty()) return
         if (carFallbackSongs.value?.first == contextUri) {
