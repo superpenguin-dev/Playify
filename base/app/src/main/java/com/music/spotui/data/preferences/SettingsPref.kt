@@ -438,7 +438,8 @@ object PlayerLyricsPreviewLinesPref {
  */
 object ArtworkLoopPref {
     private const val KEY = "artwork_loop"
-    var on by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, false))
+    // Motion artwork is on by default; a user's explicit off choice remains respected.
+    var on by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, true))
         private set
     fun set(c: Context, value: Boolean) {
         on = value
