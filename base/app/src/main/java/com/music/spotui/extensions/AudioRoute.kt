@@ -36,8 +36,16 @@ object AudioRoute {
      * The local player's queue: the playable songs with a Spotify id, once each, in order, and
      * where the picked one is in it (it is kept even when marked unplayable: it was picked).
      */
-    fun queue(songs: List<SongsModel>, picked: SongsModel): Pair<List<SongsModel>, Int> {
-        val list = songs.filter { it.spotifyTrackId.isNotBlank() && (it.playable || it.spotifyTrackId == picked.spotifyTrackId) }
+    fun queue(
+        songs: List<SongsModel>,
+        picked: SongsModel,
+        hasAudioSource: (SongsModel) -> Boolean = { false },
+    ): Pair<List<SongsModel>, Int> {
+        // Spotify's market flag is not proof that no extension can play the recording.
+        // Keep grey rows when a source is available for that specific track; a genuine miss
+        // is skipped by the route when it is reached.
+        val list = songs.filter { it.spotifyTrackId.isNotBlank() &&
+            (it.playable || it.spotifyTrackId == picked.spotifyTrackId || hasAudioSource(it)) }
             .distinctBy { it.spotifyTrackId }
             .ifEmpty { listOf(picked) }
         return list to list.indexOfFirst { it.spotifyTrackId == picked.spotifyTrackId }.coerceAtLeast(0)
