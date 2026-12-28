@@ -439,7 +439,11 @@ object ExtensionAudio {
             if (isLatest()) com.music.spotui.di.YtmWebPlayback.startSource(picked, songs, video, contextUri, context, startMs, shuffle)
             true
         }
-        val (list, at) = withContext(Dispatchers.Default) { AudioRoute.queue(songs, picked) }
+        val (list, at) = withContext(Dispatchers.Default) {
+            AudioRoute.queue(songs, picked) { candidate ->
+                Extensions.hasAudioSource(OfflineSongKey.of(candidate))
+            }
+        }
         val tracks = withContext(Dispatchers.Default) { list.map(::localTrack) }
         return withContext(Dispatchers.Main) {
             if (isLatest()) {
