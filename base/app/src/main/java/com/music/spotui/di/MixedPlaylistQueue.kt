@@ -142,21 +142,29 @@ internal class MixedQueuePlan(
     companion object {
         fun uri(song: SongsModel): String = if (song.spotifyTrackId.isNotBlank()) "spotify:track:${song.spotifyTrackId}"
             else song.url.removePrefix("catalog:").substringBefore('|')
-        fun isMixed(tracks: List<SongsModel>): Boolean {
+        fun isMixed(
+            tracks: List<SongsModel>,
+            hasAudioSource: (SongsModel) -> Boolean = { false },
+        ): Boolean {
             var hasLocal = false
             var hasSpotify = false
             for (t in tracks) {
                 if (t.isUnmatchedLocal) continue
                 if (t.isDeviceFile) hasLocal = true
-                else if (t.spotifyTrackId.isNotBlank() && t.playable) hasSpotify = true
+                else if (t.spotifyTrackId.isNotBlank() && (t.playable || hasAudioSource(t))) hasSpotify = true
                 if (hasLocal && hasSpotify) return true
             }
             return false
         }
 
-        fun playableEntries(tracks: List<SongsModel>, downloaded: (SongsModel) -> Boolean = { false }): List<SongsModel> =
+        fun playableEntries(
+            tracks: List<SongsModel>,
+            downloaded: (SongsModel) -> Boolean = { false },
+            hasAudioSource: (SongsModel) -> Boolean = { false },
+        ): List<SongsModel> =
             tracks.filter { !it.isUnmatchedLocal && (it.isDeviceFile || downloaded(it) ||
-                ((it.spotifyTrackId.isNotBlank() || it.url.removePrefix("catalog:").startsWith("ytmusic:track:")) && it.playable)) }
+                ((it.spotifyTrackId.isNotBlank() || it.url.removePrefix("catalog:").startsWith("ytmusic:track:")) &&
+                    (it.playable || hasAudioSource(it)))) }
     }
 }
 
@@ -188,7 +196,10 @@ object MixedPlaylistQueue {
     val active: Boolean get() = plan != null
     fun owns(song: SongsModel): Boolean = plan?.owns(song) == true
 
-    fun isMixed(tracks: List<SongsModel>): Boolean = MixedQueuePlan.isMixed(tracks)
+    fun isMixed(tracks: List<SongsModel>): Boolean = MixedQueuePlan.isMixed(tracks) { song ->
+        song.spotifyTrackId.isNotBlank() && com.music.spotui.extensions.Extensions.hasAudioSource(
+            com.music.spotui.data.offline.OfflineSongKey.of(song))
+    }
 
     fun start(
         tracks: List<SongsModel>,
@@ -200,7 +211,10 @@ object MixedPlaylistQueue {
     ) {
         val mine = ++version
         val online = com.music.spotui.data.offline.OfflineStore.isOnline(Graph.app)
-        val playable = MixedQueuePlan.playableEntries(tracks, ::saved).filter { online || it.isDeviceFile || saved(it) }
+        val playable = MixedQueuePlan.playableEntries(tracks, ::saved) { song ->
+            song.spotifyTrackId.isNotBlank() && com.music.spotui.extensions.Extensions.hasAudioSource(
+                com.music.spotui.data.offline.OfflineSongKey.of(song))
+        }.filter { online || it.isDeviceFile || saved(it) }
         if (picked !in playable) {
             if (!online) android.widget.Toast.makeText(Graph.app, app.myspoti.engine.R.string.no_internet_connection, android.widget.Toast.LENGTH_SHORT).show()
             return
@@ -265,7 +279,10 @@ object MixedPlaylistQueue {
 
     fun enqueue(songs: List<SongsModel>, next: Boolean): Int {
         val p = plan ?: return 0
-        val rows = MixedQueuePlan.playableEntries(songs, ::saved).filter(::canPlay)
+        val rows = MixedQueuePlan.playableEntries(songs, ::saved) { song ->
+            song.spotifyTrackId.isNotBlank() && com.music.spotui.extensions.Extensions.hasAudioSource(
+                com.music.spotui.data.offline.OfflineSongKey.of(song))
+        }.filter(::canPlay)
         val count = p.enqueue(rows, next)
         SongPlayer.publishMixedQueue()
         return count
@@ -447,8 +464,8 @@ object MixedPlaylistQueue {
                     entry.url,
                     contextUri = p.contextUri,
                     order = uris,
-                    askExtensions = p.downloadPriority,
-                    songs = if (p.downloadPriority) listOf(entry) else null,
+                    askExtensions = p.downloadPriority || !entry.playable,
+                    songs = if (p.downloadPriority || !entry.playable) listOf(entry) else null,
                     positionMs = startMs,
                 )
             }
