@@ -1,6 +1,5 @@
 package com.music.spotui.ui.screens
 
-import com.music.spotui.ui.components.artworkLoop
 
 import com.music.spotui.ui.components.mixBeat
 import com.music.spotui.ui.immersive.player.CurrentLyricLine
@@ -301,9 +300,10 @@ fun PlayerScreen(navController: NavController) {
 
     // The confirmed URI can change after an optimistic songId already changed.
     // Hide a stale result in this composition, before the loading effect runs.
-    LaunchedEffect(displayedTrackId, energy.policy.allowCanvas, audioBuffering) {
+    LaunchedEffect(displayedTrackId, energy.policy.allowCanvas, audioBuffering, com.music.spotui.data.preferences.ArtworkLoopPref.on) {
         playerViewModel.loadCanvas(
-            if (energy.policy.allowCanvas && !com.music.spotui.data.DataSaver.active &&
+            if (energy.policy.allowCanvas && com.music.spotui.data.preferences.ArtworkLoopPref.on &&
+                !com.music.spotui.data.DataSaver.active &&
                 !(com.music.spotui.data.DataSaver.metered && com.music.spotui.data.preferences.isCanvasWifiOnly(context))) displayedTrackId else "",
             allowFetch = !audioBuffering,
         )
@@ -312,7 +312,8 @@ fun PlayerScreen(navController: NavController) {
     // Read from the cache in this very frame when already looked up (the view model's state
     // only follows one frame later): the screen then opens on the Canvas, not on the cover.
     val knownCanvas = remember(displayedTrackId) { com.music.spotui.di.Graph.api.knownCanvas(displayedTrackId)?.getOrNull() }
-    val canvasAllowed = energy.policy.allowCanvas && !com.music.spotui.data.DataSaver.active &&
+    val canvasAllowed = energy.policy.allowCanvas && com.music.spotui.data.preferences.ArtworkLoopPref.on &&
+            !com.music.spotui.data.DataSaver.active &&
             !(com.music.spotui.data.DataSaver.metered && com.music.spotui.data.preferences.isCanvasWifiOnly(context))
     val canvasUrl = (if (canvas.trackId == displayedTrackId) canvas.url else knownCanvas).takeIf {
         canvasAllowed && displayedTrackId.isNotBlank()
@@ -586,7 +587,7 @@ fun PlayerScreen(navController: NavController) {
                                 val beat = if (page == 1) 1f + 0.025f * (mixPulse?.level() ?: 0f) else 1f
                                 val grow = (1f + (1f - shown) * 0.06f) * beat * (1f - 0.06f * kotlin.math.abs(slideFrac))
                                 scaleX = grow; scaleY = grow
-                            }.artworkLoop(page == 1 && songPlayingState && !audioBuffering && !canvasOn && !showLyrics && !adPlaying),
+                            },
                         model = app.myspoti.host.android.Covers.large(cover),
                         contentScale = ContentScale.Crop,
                         contentDescription = "")
