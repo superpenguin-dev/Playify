@@ -772,7 +772,10 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
             onDismiss = { menuSong = null },
             // The removal entry only exists on a playlist page the user may change: nowhere else
             // is there a list to take the track out of.
-            onRemoveFromPlaylist = if (canRemove) ({ removeFromThisPlaylist(sel) }) else null,
+            onRemoveFromPlaylist = if (canRemove) ({
+                if (sel.rowUid.startsWith("local:")) com.music.spotui.data.local.LocalPlaylists.removeFromSpotify(p.uri.substringAfterLast(":"), sel.rowUid.removePrefix("local:"))
+                else removeFromThisPlaylist(sel)
+            }) else null,
             currentPlaylistId = if (inPlaylist) p.uri.substringAfterLast(':') else null,
         )
     }
@@ -781,9 +784,15 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
     // recomputed when the page, the search, the sort or a like changes, while a recomposition
     // of the screen with nothing new in them re-sorts nothing (a 900-track list is real work).
     val findable = p.type == "liked" || p.type == "playlist"
+    val hasLocalAdditions = p.type == "playlist" &&
+        com.music.spotui.data.local.LocalPlaylists.additions[p.uri.substringAfterLast(":")].orEmpty().isNotEmpty()
     val all by remember(p) {
         derivedStateOf {
-            if (p.type == "liked" || p.type == "liked-artist") p.tracks.filter { SongPlayer.library["spotify:track:${it.spotifyTrackId}"] != false } else p.tracks
+            val tracks = if (p.type == "liked" || p.type == "liked-artist")
+                p.tracks.filter { SongPlayer.library["spotify:track:${it.spotifyTrackId}"] != false }
+            else p.tracks
+            if (p.type == "playlist") tracks + com.music.spotui.data.local.LocalPlaylists.songsForSpotifyPlaylist(p.uri.substringAfterLast(":"))
+            else tracks
         }
     }
     var selectedGenre by remember(p.uri) { mutableStateOf<com.music.spotui.data.api.LikedGenre?>(null) }
@@ -792,7 +801,8 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
     val playTracks = remember(all, selectedGenre, genreState.byArtist) {
         if (p.type == "liked") com.music.spotui.data.api.LikedGenres.filter(all, selectedGenre, genreState.byArtist) else all
     }
-    val playPage = if (selectedGenre != null) p.copy(tracks = playTracks, complete = true) else p
+    val playPage = if (selectedGenre != null || p.type == "playlist")
+        p.copy(tracks = playTracks, complete = selectedGenre != null || p.complete) else p
     fun playGenreSong(song: SongsModel) {
         vm.play(playPage, song, sort, forceOrder = selectedGenre != null)
         playedGenre = selectedGenre
@@ -1136,7 +1146,7 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
                                         selectedGenre != null && playedGenre != selectedGenre && playTracks.isNotEmpty() -> playGenreSong(if (shuffle) playTracks.random() else sort.apply(playTracks).first())
                                         isThisContext && playing -> SongPlayer.pause()
                                         isThisContext -> SongPlayer.play()
-                                        playTracks.isNotEmpty() && SmartShuffle.on.value == p.uri -> vm.playSmart(p, null)
+                                        playTracks.isNotEmpty() && SmartShuffle.on.value == p.uri && !hasLocalAdditions -> vm.playSmart(p, null)
                                         playTracks.isNotEmpty() -> playGenreSong(if (shuffle) playTracks.random() else sort.apply(playTracks).first())
                                     }
                                 }
@@ -1245,7 +1255,7 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
                 saved = com.music.spotui.di.trackSaved(song, saved),
                 offline = com.music.spotui.data.offline.OfflineStore.playbackStatus(song),
                 addedBy = vm.adders.value.let { a -> a["row:" + song.rowUid] ?: a["song:" + song.spotifyTrackId] },
-                onClick = { dismissKeyboard(); if (selectedGenre == null && SmartShuffle.on.value == p.uri) vm.playSmart(p, song) else playGenreSong(song) },
+                onClick = { dismissKeyboard(); if (selectedGenre == null && SmartShuffle.on.value == p.uri && !hasLocalAdditions) vm.playSmart(p, song) else playGenreSong(song) },
                 onMore = { menuSong = song },
                 onSaved = { savedInSong = song },
                 handle = if (reordering) drag.handle(song.rowUid) else null,
@@ -1253,18 +1263,6 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
         }
         // "Recommended songs", as under an own playlist in the official apps (an empty one too).
         if (p.type == "playlist" && vm.editableContext.value && find.isBlank() && !p.isBlend) recommendedItems(vm, p, ctx, currentSongId)
-        // Phone files added to this Spotify playlist on this phone (Spotify can't hold them).
-        if (p.type == "playlist") {
-            val playlistId = p.uri.substringAfterLast(":")
-            val additions = com.music.spotui.data.local.LocalPlaylists.additions[playlistId].orEmpty()
-            if (additions.isNotEmpty()) {
-                item {
-                    Text(stringResource(R.string.local_added_section), color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(16.dp, 20.dp, 16.dp, 4.dp))
-                }
-                localItems(additions, p.name) { com.music.spotui.data.local.LocalPlaylists.removeFromSpotify(playlistId, it.key) }
-            }
-        }
         // An album: Spotify's "More like this", albums close to its first song.
         // Under an album's songs: its release date, label and copyright lines.
         if (p.type == "album" && p.footer.isNotEmpty() && find.isBlank()) item(key = "album-footer") {
