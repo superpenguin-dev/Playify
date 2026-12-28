@@ -58,6 +58,19 @@ class AudioRouteTest {
         assertEquals(listOf(song("z")) to 0, AudioRoute.queue(listOf(song("z")), song("z")))
     }
 
+    @Test fun greyedTracksStayInTheQueueWhenAnExtensionCanResolveThem() {
+        val a = song("a")
+        val grey = song("x", playable = false)
+        val b = song("b")
+        val (queue, at) = AudioRoute.queue(listOf(a, grey, b), a) { it.spotifyTrackId == "x" }
+        assertEquals(listOf("a", "x", "b"), queue.map { it.spotifyTrackId })
+        assertEquals(0, at)
+
+        // Without a source for the grey row, the normal queue still omits it.
+        val (withoutSource, _) = AudioRoute.queue(listOf(a, grey, b), a)
+        assertEquals(listOf("a", "b"), withoutSource.map { it.spotifyTrackId })
+    }
+
     private class Refused(val code: Int) : java.io.IOException("HTTP $code")
     private fun stream(n: Int) = app.myspoti.extensions.AudioStream("https://cdn.example.com/$n.m4a", emptyMap(), null, null)
 
