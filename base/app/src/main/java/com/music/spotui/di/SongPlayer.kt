@@ -1832,11 +1832,6 @@ object SongPlayer {
         return true
     }
 
-    /**
-     * Spotify's market flag is only a hint for its own player. A grey row can still be resolved
-     * by an audio-source extension. If every source misses, advance to the next row instead of
-     * asking Spotify to play a recording it has already marked unavailable.
-     */
     private fun skipUnavailablePlaylistTrack(trackId: String, songs: List<SongsModel>?, contextUri: String): Boolean {
         val list = songs ?: return false
         val picked = list.firstOrNull { it.spotifyTrackId == trackId } ?: return false
@@ -1845,17 +1840,9 @@ object SongPlayer {
             MixedPlaylistQueue.step(forward = true)
             return true
         }
-        val at = list.indexOf(picked)
-        val next = (list.drop(at + 1) + list.take(at)).firstOrNull { candidate ->
-            candidate.spotifyTrackId.isNotBlank() &&
-                (candidate.playable || com.music.spotui.extensions.Extensions.hasAudioSource(
-                    com.music.spotui.data.offline.OfflineSongKey.of(candidate)))
-        }
-        if (next != null) {
-            playSong(next.url, contextUri = contextUri, songs = list, askExtensions = true)
-        } else {
-            audioSourcesUnavailable()
-        }
+        val next = UnavailablePlaylistTrack.next(trackId, list)
+        if (next != null) playSong(next.url, contextUri = contextUri, songs = list, askExtensions = true)
+        else audioSourcesUnavailable()
         return true
     }
 
