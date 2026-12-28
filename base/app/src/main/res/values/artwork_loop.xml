@@ -1,4 +1,5 @@
 <resources>
     <string name="artwork_loop_title">Spotify Canvas artwork</string>
     <string name="artwork_loop_detail">Play the short looping Spotify video instead of the still cover when a track has a Canvas.</string>
+    <string name="track_unavailable_spotify_using_sources">Not available on Spotify · Using sources</string>
 </resources>
