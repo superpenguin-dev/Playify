@@ -1914,14 +1914,14 @@ object SongPlayer {
                 false
             }
             if (!played) main.post {
-                if (isLatest() && com.music.spotui.data.offline.OfflineSongKey.ytmUri(trackId) == null && refusedWithoutAccountPlayer(song?.title, trackId)) return@post
                 if (isLatest()) {
-                    AppLog.d("audio: no extension had ${song?.title ?: trackId}, the account player takes over")
                     val ytm = com.music.spotui.data.offline.OfflineSongKey.ytmUri(trackId) != null
+                    if (!ytm && skipUnavailablePlaylistTrack(trackId, songs, contextUri)) return@post
+                    if (!ytm && refusedWithoutAccountPlayer(song?.title, trackId)) return@post
+                    AppLog.d("audio: no extension had ${song?.title ?: trackId}, the account player takes over")
                     if (!ytm) spotifyPlayed.add(trackId)
                     routingState.value = null; routingSongs = null
                     spotifyFallbackId = trackId.takeUnless { ytm }
-                    if (!ytm && skipUnavailablePlaylistTrack(trackId, songs, contextUri)) return@post
                     fallback()
                 }
             }
