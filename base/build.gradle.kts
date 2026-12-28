@@ -93,7 +93,7 @@ val slopGuardAll = tasks.register("slopGuardAll") {
 subprojects {
     val subName = name
     val isAutomixLab = providers.gradleProperty("automixLab").isPresent
-    val expectedAppId = if (isAutomixLab) "app.revera.automixlab" else "app.revera.dev"
+    val expectedAppId = if (isAutomixLab) "app.revera.dewi.automixlab" else "app.revera.dewi"
 
     val slopGuard = tasks.register<SlopGuardTask>("slopGuard") {
         group = "verification"
