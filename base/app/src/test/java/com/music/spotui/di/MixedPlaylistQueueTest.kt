@@ -137,6 +137,20 @@ class MixedPlaylistQueueTest {
         assertEquals(listOf(saved, ytm), MixedQueuePlan.playableEntries(listOf(saved, ytm)) { it == saved })
     }
 
+    @Test fun greyedSpotifyRowsJoinMixedQueuesOnlyWhenAnExtensionCanResolveThem() {
+        val local = localSong(1)
+        val grey = spotifySong(2, "grey", playable = false)
+        val normal = spotifySong(3, "normal")
+
+        val rows = MixedQueuePlan.playableEntries(listOf(local, grey, normal)) { false } { it.spotifyTrackId == "grey" }
+        assertEquals(listOf(local, grey, normal), rows)
+        assertTrue(MixedQueuePlan.isMixed(rows) { it.spotifyTrackId == "grey" })
+
+        val withoutSource = MixedQueuePlan.playableEntries(listOf(local, grey, normal))
+        assertEquals(listOf(local, normal), withoutSource)
+        assertTrue(MixedQueuePlan.isMixed(withoutSource))
+    }
+
     @Test
     fun detectsMixedPlaylistsAccurately() {
         val sp1 = spotifySong(1, "4cOdK2wGLETKBW3PvgPWqT")
