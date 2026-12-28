@@ -1,21 +1,17 @@
 package com.music.spotui.ui.screens
 import app.myspoti.host.android.AppLog
-
 import com.music.spotui.ui.components.titleMarquee
 import com.music.spotui.ui.components.wideClickable
 import com.music.spotui.ui.theme.AppDestructive
 import com.music.spotui.ui.theme.tone
 import com.music.spotui.ui.theme.AppText
 import com.music.spotui.ui.theme.headerTint
-
 import com.music.spotui.ui.theme.AppMuted
-
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.ui.res.stringResource
-
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.async
 import com.music.spotui.ui.components.SkeletonKind
@@ -112,17 +108,14 @@ import kotlinx.coroutines.sync.withLock
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.filled.AutoAwesome
 import app.myspoti.host.android.MyspotiRuntime
-
 private val SpotifyGreen: Color get() = com.music.spotui.ui.theme.AppAccent
 private val PageBackground: Color get() = com.music.spotui.ui.theme.PageFill
-
 /** Album / playlist page, loaded by Spotify id and laid out like the official app. */
 class ContextViewModel(
     private val api: Api = Graph.api,
     private val state: CurrentSongState = Graph.currentSongState,
 ) : ViewModel() {
     companion object {
-        // Last pages shown, process-wide (back / forward / reopen are instant).
         private val recent = object : java.util.LinkedHashMap<String, Response<ContextPageModel>>(16, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Response<ContextPageModel>>?) = size > 12
         }.let { java.util.Collections.synchronizedMap(it) }
