@@ -432,13 +432,12 @@ object PlayerLyricsPreviewLinesPref {
 }
 
 /**
- * "Source and quality in the player" (Settings > Display, both looks): the line that says what
- * plays and how (under the title in the Immersive look, under the device in the Classic one). On
- * by default; off, the player's menu has the Sound quality row (and Stats for nerds) instead.
+ * Spotify Canvas artwork (Settings > Display): show the track's own short looping video in the
+ * player when Spotify has one. Off, the player keeps the still album cover.
  */
 object ArtworkLoopPref {
     private const val KEY = "artwork_loop"
-    // Motion artwork is on by default; a user's explicit off choice remains respected.
+    // Canvas is on by default; a user's explicit off choice remains respected.
     var on by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, true))
         private set
     fun set(c: Context, value: Boolean) {
