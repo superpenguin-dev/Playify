@@ -510,7 +510,7 @@ object ExtensionAudio {
      */
     fun queueTrack(s: SongsModel): LocalTrack? =
         OfflineStore.tracks[s.spotifyTrackId]?.takeIf { OfflineStore.isDownloaded(s.spotifyTrackId) }?.let(OfflineStore::toLocalTrack)
-            ?: if (Extensions.hasAudioSource()) localTrack(s) else null
+            ?: if (Extensions.hasAudioSource(OfflineSongKey.of(s))) localTrack(s) else null
 
     /** The song's title, artists, album and length from Spotify, for a play that knows only its uri. */
     private suspend fun lookup(trackId: String): SongsModel? = try {
