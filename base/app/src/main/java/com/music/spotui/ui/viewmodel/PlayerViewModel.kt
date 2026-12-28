@@ -73,7 +73,18 @@ class PlayerViewModel constructor(private val currentSongState: CurrentSongState
         if (!request.fetch) return
         canvasJob = viewModelScope.launch {
             try {
-                val url = withContext(Dispatchers.IO) { repository.provideCanvasUrl(request.trackId) }
+                val url = withContext(Dispatchers.IO) {
+                    try {
+                        repository.provideCanvasUrl(request.trackId)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (firstFailure: Exception) {
+                        // Canvas is optional media. Retry one transient token/network failure rather
+                        // than leaving this track permanently on its still cover for this session.
+                        kotlinx.coroutines.delay(700)
+                        repository.provideCanvasUrl(request.trackId)
+                    }
+                }
                 if (canvasRequests.complete(request, url)) _canvasState.value = canvasRequests.state
             } catch (cancelled: CancellationException) {
                 throw cancelled
