@@ -1520,7 +1520,9 @@ private fun TrackRow(
     /** The song can be moved: a drag on this handle carries it. */
     handle: Modifier? = null,
 ) {
-    // A greyed row is still tried (see the click): the tap is followed by a check, not a refusal.
+    // Spotify can mark a track unavailable in this market even when an extension can play it.
+    val hasExtensionSource = !song.playable &&
+        com.music.spotui.extensions.Extensions.hasAudioSource(com.music.spotui.data.offline.OfflineSongKey.of(song))
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val appContext = androidx.compose.ui.platform.LocalContext.current
     Row(
@@ -1529,14 +1531,14 @@ private fun TrackRow(
         modifier = Modifier
             .fillMaxWidth()
             // A song marked "Not interested" is dimmed too (lists skip it; a tap still plays it).
-            .then(if (song.playable && !com.music.spotui.data.preferences.HiddenSongs.isHidden(song.spotifyTrackId)) Modifier else Modifier.alpha(0.4f))
+            .then(if ((song.playable || hasExtensionSource) && !com.music.spotui.data.preferences.HiddenSongs.isHidden(song.spotifyTrackId)) Modifier else Modifier.alpha(0.4f))
             .clickable {
                 onClick()
                 // Spotify's playability flag is per market and can be wrong (testers heard greyed
                 // "region" tracks play in the official app), so a greyed row is still tried. If the
                 // player has not moved to it a few seconds later, the reason is said — a tap that
                 // appears to do nothing is what makes the app look broken.
-                if (!song.playable) scope.launch {
+                if (!song.playable && !hasExtensionSource) scope.launch {
                     kotlinx.coroutines.delay(UNAVAILABLE_CHECK_MS)
                     val playing = SongPlayer.nowPlaying.value.uri
                     if (song.spotifyTrackId.isNotBlank() && !playing.endsWith(song.spotifyTrackId)) {
@@ -1581,6 +1583,15 @@ private fun TrackRow(
                     Spacer(Modifier.width(6.dp))
                 }
                 Text(song.singer, color = AppText.copy(alpha = 0.7f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (hasExtensionSource) {
+                Text(
+                    stringResource(app.myspoti.engine.R.string.track_unavailable_spotify_using_sources),
+                    color = AppMuted,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         // Collaborative playlist: who added this song.
