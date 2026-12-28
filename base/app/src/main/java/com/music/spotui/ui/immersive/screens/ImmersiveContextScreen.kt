@@ -390,7 +390,10 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
             onDismiss = { menuSong = null },
             // The removal entry only exists on a playlist page the user may change: nowhere else
             // is there a list to take the track out of.
-            onRemoveFromPlaylist = if (canRemove) ({ removeFromThisPlaylist(sel) }) else null,
+            onRemoveFromPlaylist = if (canRemove) ({
+                if (sel.rowUid.startsWith("local:")) LocalPlaylists.removeFromSpotify(p.uri.substringAfterLast(":"), sel.rowUid.removePrefix("local:"))
+                else removeFromThisPlaylist(sel)
+            }) else null,
             currentPlaylistId = if (inPlaylist) p.uri.substringAfterLast(':') else null,
         )
     }
@@ -399,9 +402,13 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
     // recomputed when the page, the search, the sort or a like changes, while a recomposition
     // with nothing new in them re-sorts nothing (a 900-track list is real work).
     val findable = p.type == "liked" || p.type == "playlist"
+    val hasLocalAdditions = p.type == "playlist" &&
+        LocalPlaylists.additions[p.uri.substringAfterLast(":")].orEmpty().isNotEmpty()
     val all by remember(p) {
         derivedStateOf {
-            if (isLiked) p.tracks.filter { SongPlayer.library["spotify:track:${it.spotifyTrackId}"] != false } else p.tracks
+            val tracks = if (isLiked) p.tracks.filter { SongPlayer.library["spotify:track:${it.spotifyTrackId}"] != false } else p.tracks
+            if (p.type == "playlist") tracks + LocalPlaylists.songsForSpotifyPlaylist(p.uri.substringAfterLast(":"))
+            else tracks
         }
     }
     var selectedGenre by remember(p.uri) { mutableStateOf<com.music.spotui.data.api.LikedGenre?>(null) }
@@ -410,7 +417,8 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
     val playTracks = remember(all, selectedGenre, genreState.byArtist) {
         if (p.type == "liked") com.music.spotui.data.api.LikedGenres.filter(all, selectedGenre, genreState.byArtist) else all
     }
-    val playPage = if (selectedGenre != null) p.copy(tracks = playTracks, complete = true) else p
+    val playPage = if (selectedGenre != null || p.type == "playlist")
+        p.copy(tracks = playTracks, complete = selectedGenre != null || p.complete) else p
     fun playGenreSong(song: SongsModel) {
         vm.play(playPage, song, sort, forceOrder = selectedGenre != null)
         playedGenre = selectedGenre
@@ -418,7 +426,7 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
     // An own playlist in its own order: its songs can be moved by hand, a handle on each while
     // "Move" is on, as on the Classic page.
     var moving by remember(p.uri) { mutableStateOf(false) }
-    val canMove = remember(p, vm.editableContext.value, sort, find) {
+    val canMove = !hasLocalAdditions && remember(p, vm.editableContext.value, sort, find) {
         PlaylistReorder.allowed(p.type, vm.editableContext.value, p.isBlend, sort.isCustom, p.complete, find, p.tracks.map { it.rowUid })
     }
     val reordering = moving && canMove
@@ -439,7 +447,7 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
         selectedGenre != null && playedGenre != selectedGenre && playTracks.isNotEmpty() -> playGenreSong(if (shuffle) playTracks.random() else sort.apply(playTracks).first())
         isThisContext && playing -> SongPlayer.pause()
         isThisContext -> SongPlayer.play()
-        playTracks.isNotEmpty() && SmartShuffle.on.value == p.uri -> vm.playSmart(p, null)
+        playTracks.isNotEmpty() && SmartShuffle.on.value == p.uri && !hasLocalAdditions -> vm.playSmart(p, null)
         playTracks.isNotEmpty() -> playGenreSong(if (shuffle) playTracks.random() else sort.apply(playTracks).first())
         else -> Unit
     }
@@ -598,7 +606,7 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
                             current = song.id == currentSongId,
                             onClick = {
                                 dismissKeyboard()
-                                tapper.tap(song) { if (selectedGenre == null && SmartShuffle.on.value == p.uri) vm.playSmart(p, song) else playGenreSong(song) }
+                                tapper.tap(song) { if (selectedGenre == null && SmartShuffle.on.value == p.uri && !hasLocalAdditions) vm.playSmart(p, song) else playGenreSong(song) }
                             },
                             onMore = { menuSong = song },
                             trackNumber = if (numbered) index + 1 else null,
@@ -624,37 +632,6 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
                         )
                     }
                     if (index < rows.lastIndex) ImmersiveRowDivider(if (numbered) NumberedDividerInset else ImmersiveRowDividerInset)
-                }
-            }
-            // Phone files added to this playlist on this phone (the catalogue can't hold them).
-            if (p.type == "playlist") {
-                val playlistId = p.uri.substringAfterLast(":")
-                val additions = LocalPlaylists.additions[playlistId].orEmpty()
-                if (additions.isNotEmpty()) {
-                    item(key = "local-header") { SectionHeader(stringResource(R.string.local_added_section), modifier = Modifier.padding(top = 14.dp)) }
-                    itemsIndexed(additions, key = { _, item -> "local:${item.key}" }) { index, item ->
-                        val track = item.toTrack()
-                        ImmersiveListRow(
-                            title = item.title,
-                            subtitle = item.artist,
-                            imageUrl = item.artUri,
-                            round = false,
-                            playing = LocalPlayer.active.value && np.uri == "local:${track.id}",
-                            onClick = { LocalPlayer.play(additions.map { it.toTrack() }, index, context = p.name) },
-                            trailing = {
-                                Icon(
-                                    Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.immersive_detail_remove_local),
-                                    tint = Immersive.TextSecondary,
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .immersiveClickable(onClick = { LocalPlaylists.removeFromSpotify(playlistId, item.key) })
-                                        .padding(8.dp),
-                                )
-                            },
-                        )
-                    }
                 }
             }
             // "Recommended songs", as under an own playlist in the official apps (an empty one too).
