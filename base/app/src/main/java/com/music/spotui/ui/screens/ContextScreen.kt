@@ -547,7 +547,7 @@ class ContextViewModel(
             }
             // A mixed playlist must use the mixed queue even when an audio-source extension
             // is installed: extensions cannot enqueue the phone's own files.
-            if (!limited && com.music.spotui.di.MixedPlaylistQueue.isMixed(sorted)) {
+            if (com.music.spotui.di.MixedPlaylistQueue.isMixed(sorted)) {
                 com.music.spotui.di.MixedPlaylistQueue.start(sorted, song, state.shuffle.value, p.name, p.uri)
                 return
             }
