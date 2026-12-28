@@ -102,8 +102,11 @@ object LocalPlaylists {
     /** Device-only playlist entries as ordinary queue rows, in their saved order. */
     fun songsForSpotifyPlaylist(playlistId: String): List<SongsModel> =
         additions[playlistId].orEmpty().map { item ->
+            // Match the MediaStore id used by LocalMusic and the player's "local:<id>" URI.
+            val localId = item.uri.substringAfterLast('/').toLongOrNull()
+                ?: (item.key.hashCode().toLong() and 0x7fffffffL)
             SongsModel(
-                id = item.key.hashCode() and Int.MAX_VALUE,
+                id = ("local:$localId").hashCode() and Int.MAX_VALUE,
                 title = item.title,
                 album = item.album,
                 singer = item.artist,
