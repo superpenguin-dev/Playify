@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import org.json.JSONArray
+import com.music.spotui.data.entity.SongsModel
 import org.json.JSONObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -97,6 +98,21 @@ object LocalPlaylists {
 
     fun addToSpotify(playlistId: String, track: LocalTrack) =
         update { additions[playlistId] = additions[playlistId].orEmpty() + LocalItem.of(track) }
+
+    /** Device-only playlist entries as ordinary queue rows, in their saved order. */
+    fun songsForSpotifyPlaylist(playlistId: String): List<SongsModel> =
+        additions[playlistId].orEmpty().map { item ->
+            SongsModel(
+                id = item.key.hashCode() and Int.MAX_VALUE,
+                title = item.title,
+                album = item.album,
+                singer = item.artist,
+                coverUri = item.artUri,
+                url = LocalFileMatch.DEVICE_PREFIX + item.uri,
+                durationMs = item.durationMs.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
+                rowUid = "local:${item.key}",
+            )
+        }
 
     fun removeFromSpotify(playlistId: String, key: String) = update {
         val left = additions[playlistId].orEmpty().filterNot { it.key == key }
