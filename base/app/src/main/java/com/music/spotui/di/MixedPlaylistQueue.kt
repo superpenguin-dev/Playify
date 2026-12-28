@@ -433,6 +433,7 @@ object MixedPlaylistQueue {
                     context = p.contextName,
                     contextUri = p.contextUri,
                     startMs = startMs,
+                    keepMixedQueue = true,
                 )
             } else if (entry.url.removePrefix("catalog:").startsWith("ytmusic:track:")) {
                 spotifyRunUris = emptySet()

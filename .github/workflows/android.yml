@@ -54,15 +54,22 @@ jobs:
           if-no-files-found: ignore
 
       - name: Debug APK
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-        run: ./gradlew assembleDebug
+        # Keep building after unit-test failures so a usable APK is still produced for diagnosis.
+        if: ${{ !cancelled() && !startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug 2>&1 | tee build-apk.log
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        # Upload a completed APK even when another step failed; also preserve the build log.
+        if: ${{ always() && !startsWith(github.ref, 'refs/tags/v') }}
         with:
           name: myspoti-debug
-          path: base/app/build/outputs/apk/debug/*.apk
+          path: |
+            base/app/build/outputs/apk/debug/*.apk
+            base/build-apk.log
           retention-days: 14
+          if-no-files-found: ignore
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
