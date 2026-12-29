@@ -414,6 +414,7 @@ fun artworkMeshColors(bitmap: Bitmap): List<Color> {
         pal.vibrantSwatch,
         pal.darkVibrantSwatch,
         pal.lightVibrantSwatch,
+        pal.lightMutedSwatch,
         pal.dominantSwatch,
         pal.mutedSwatch,
     ).map { Color(it.rgb) }
@@ -421,7 +422,9 @@ fun artworkMeshColors(bitmap: Bitmap): List<Color> {
     val scored = pal.swatches
         .sortedByDescending { sw ->
             val hsl = sw.hsl
-            sw.population.toFloat() * (0.30f + 2.2f * hsl[1])
+            // Keep the cover's actual balance: highly saturated accent colours should not
+            // drown out large neutral or softly tinted areas of the sleeve.
+            sw.population.toFloat() * (0.72f + 0.65f * hsl[1])
         }
         .map { Color(it.rgb) }
 
@@ -471,9 +474,11 @@ private fun Color.hsl(): FloatArray =
 private fun Color.tuned(): Color {
     val hsl = FloatArray(3)
     ColorUtils.colorToHSL(toArgb(), hsl)
-    val minSat = if (hsl[1] >= 0.06f) 0.42f else hsl[1]
-    hsl[1] = (hsl[1] * 1.65f).coerceIn(minSat, 1f)
-    hsl[2] = hsl[2].coerceIn(0.32f, 0.58f)
+    // A small lift keeps colours lively without inventing saturation that is not in the art.
+    hsl[1] = (hsl[1] * 1.18f).coerceAtMost(0.88f)
+    // Preserve light artwork tones (cream, paper white, pale pastels) instead of crushing
+    // every sampled colour into the same dark mid-tone.
+    hsl[2] = hsl[2].coerceIn(0.24f, 0.68f)
     return Color(ColorUtils.HSLToColor(hsl))
 }
 
