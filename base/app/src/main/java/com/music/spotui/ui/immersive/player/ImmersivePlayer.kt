@@ -182,7 +182,9 @@ internal val PLAYER_MAX_WIDTH = 560.dp
 private const val PANEL_TRAVEL_MS = com.music.spotui.ui.immersive.motion.ImmersiveMotion.LONG_MS
 
 private val ArtCorner = RoundedCornerShape(8.dp)
-private const val HERO_FADE_FRACTION = 0.42f
+// The full-screen cover spends this share of its height fading out, bleeding past the credits.
+private const val HERO_FADE_FRACTION = 0.60f
+private val HERO_EXTRA_BLEED = 132.dp
 private const val MIX_BEAT_GROW = 0.025f
 
 /** What the middle of the player shows. */
@@ -681,7 +683,8 @@ fun ImmersivePlayer(
         val landscape = window.playerSideBySide(maxWidth, maxHeight)
         val sidePane = window.large && maxWidth >= SIDE_PANE_MIN_WIDTH
         val playerWidth = maxWidth
-        PlayerBackdrop(palette, outgoingPalette, blend, state.coverUrl, shownCoverUrl, portrait = !landscape)
+        PlayerBackdrop(palette, outgoingPalette, blend, state.coverUrl, shownCoverUrl, portrait = !landscape,
+            fullScreenCover = !landscape && com.music.spotui.data.preferences.ImmersivePlayerCoverPref.fullScreen)
         if (canvasUrl != null) {
             com.music.spotui.ui.screens.CanvasVideo(
                 url = canvasUrl,
@@ -734,12 +737,21 @@ fun ImmersivePlayer(
                 sidePane = sidePane,
             ) else {
                 val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-                // Interpolate the expanded cover; every size collapses to the same queue/lyrics thumbnail.
-                val coverSize = com.music.spotui.data.preferences.PlayerCoverSizing.expansion(
+                // Interpolate the expanded cover; every size collapses to the same thumbnail, and
+                // toggling full screen glides the cover to its new geometry instead of snapping.
+                val coverSizeTarget = com.music.spotui.data.preferences.PlayerCoverSizing.expansion(
                     com.music.spotui.data.preferences.ImmersivePlayerCoverPref.size,
                     com.music.spotui.data.preferences.ImmersivePlayerCoverPref.fullScreen, window.large)
+                val coverSize by animateFloatAsState(coverSizeTarget,
+                    tween(if (reduceMotion) 0 else 650, easing = FastOutSlowInEasing), label = "playerCoverSize")
                 val heroMode = coverSize > 0f
                 Box(Modifier.fillMaxSize()) {
+                if (heroMode) {
+                    // A soft floor under the credits and controls, darkening towards the bottom.
+                    Box(Modifier.fillMaxWidth().height(360.dp).align(Alignment.BottomCenter)
+                        .graphicsLayer { alpha = coverSize * (1f - collapse.value).coerceIn(0f, 1f) }
+                        .background(BottomHeroScrim))
+                }
                 Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Box(Modifier.fillMaxWidth().zIndex(2f)) {
                     PlayerDismissStrip(tint) { actions.close() }
@@ -760,7 +772,7 @@ fun ImmersivePlayer(
                         .coerceAtLeast(0.dp)
                     val groupTop = spare / 2
                     val heroBleedTop = statusTop + DISMISS_STRIP_HEIGHT
-                    val heroBottomInBox = ART_BOX_TOP_PAD + spare + fullArt + ART_TITLE_GAP * 0.65f
+                    val heroBottomInBox = ART_BOX_TOP_PAD + spare + fullArt + ART_TITLE_GAP * 0.65f + HERO_EXTRA_BLEED
                     fun p() = collapse.value
                     fun artWidth(): Dp = lerp(lerp(fullArt, maxWidth, coverSize), THUMB_SIZE, p())
                     fun artHeight(): Dp = lerp(lerp(fullArt, heroBleedTop + heroBottomInBox, coverSize), THUMB_SIZE, p())
@@ -999,7 +1011,7 @@ fun ImmersivePlayer(
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .height(statusTop + DISMISS_STRIP_HEIGHT + 28.dp)
+                            .height(statusTop + DISMISS_STRIP_HEIGHT + 72.dp)
                             .align(Alignment.TopCenter)
                             .graphicsLayer { alpha = coverSize * (1f - collapse.value).coerceIn(0f, 1f) }
                             .background(TopHeroScrim),
@@ -1042,23 +1054,6 @@ private const val CANVAS_OPEN_ZOOM = 0.08f
 /** How much the sleeve grows as it opens into the clip. */
 private const val CANVAS_COVER_GROW = 0.12f
 
-private val CanvasShade = Brush.verticalGradient(
-    listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.05f), Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.8f)),
-)
-
-private val TopHeroScrim = Brush.verticalGradient(
-    0.00f to Color.Black.copy(alpha = 0.38f),
-    0.55f to Color.Black.copy(alpha = 0.14f),
-    1.00f to Color.Transparent,
-)
-
-private val PortraitBackdropShade = Brush.verticalGradient(
-    0.00f to Color.Transparent,
-    0.42f to Color.Black.copy(alpha = 0.14f),
-    0.72f to Color.Black.copy(alpha = 0.22f),
-    1.00f to Color.Black.copy(alpha = 0.16f),
-)
-
 /**
  * The Canvas of the song shown, as the Classic player finds it (same view model, cache and
  * settings: Canvases off, data saver, Wi-Fi only, energy saving); null when there is none.
@@ -1089,7 +1084,11 @@ private fun PlayerBackdrop(
     trackKey: String,
     coverUrl: String = "",
     portrait: Boolean = false,
+    fullScreenCover: Boolean = false,
 ) {
+    // Full screen, the blurred reflection carries more of the lower player under the fade.
+    val reflectionAlpha by animateFloatAsState(if (fullScreenCover) 0.42f else 0.26f,
+        tween(650, easing = FastOutSlowInEasing), label = "backdropReflection")
     MeshGradientBackground(
         palette = if (blend == null) palette else lerp(outgoing, palette, blend.progress()),
         trackKey = trackKey,
@@ -1105,7 +1104,7 @@ private fun PlayerBackdrop(
                 .graphicsLayer {
                     scaleX = 1.35f
                     scaleY = -1.35f
-                    alpha = 0.26f
+                    alpha = reflectionAlpha
                 },
             requestBuilderTransform = { it.override(96).transform(BackdropBlurTransformation) },
         )
@@ -1487,7 +1486,7 @@ private fun LandscapePlayer(
                                         contentScale = ContentScale.Crop,
                                         loading = placeholder(R.drawable.placeholder),
                                         failure = placeholder(R.drawable.placeholder),
-                                        modifier = Modifier.fillMaxSize(),
+                                        modifier = Modifier.fillMaxSize().artworkLoop(PlayerSheet.open.value && state.playing && !state.buffering && !state.adPlaying && panel == Panel.NONE),
                                         requestBuilderTransform = { it.override(COVER_DECODE_PX) },
                                     )
                                     if (coverSwipe.overrideCoverUrl == null && coverSwipe.outgoingCoverUrl == null) {
