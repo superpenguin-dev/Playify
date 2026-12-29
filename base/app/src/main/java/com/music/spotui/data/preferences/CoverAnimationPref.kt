@@ -7,9 +7,10 @@ import androidx.compose.runtime.setValue
 private fun prefs(c: Context) = c.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
 
 /**
- * Animated album cover (Settings > Display): the slow zoom in/out and drift of the still cover
- * while a track plays. Separate from [ArtworkLoopPref] (Spotify Canvas), so turning the zoom
- * off keeps Canvas videos. Until it is set on its own it follows the old combined switch.
+ * Animated album cover (Settings > Display): Apple's real motion artwork for the album
+ * playing, when it has one; otherwise the still cover. Separate from [ArtworkLoopPref]
+ * (Spotify Canvas), so turning it off keeps Canvas videos. Until it is set on its own it
+ * follows the old combined switch.
  */
 object CoverAnimationPref {
     private const val KEY = "player_cover_animation"
