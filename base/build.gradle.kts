@@ -143,7 +143,7 @@ subprojects {
 
         val verifyInvariants = tasks.register<BuildInvariantTask>("verifyBuildInvariants") {
             group = "verification"
-            description = "Verifies Revera applicationId, default strings.xml, and repo hygiene."
+            description = "Verifies Apify applicationId, default strings.xml, and repo hygiene."
             moduleName.set(subName)
             actualApplicationId.set(provider { appExt.defaultConfig.applicationId.orEmpty() })
             expectedApplicationId.set(expectedAppId)
