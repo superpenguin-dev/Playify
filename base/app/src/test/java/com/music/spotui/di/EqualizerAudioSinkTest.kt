@@ -119,7 +119,8 @@ class EqualizerAudioSinkTest {
             player.setMediaItem(item)
             player.prepare()
             player.play()
-            val deadline = System.nanoTime() + 10_000_000_000L
+            // Generous: on a loaded CI runner decoding 1 s of audio took over 10 s once.
+            val deadline = System.nanoTime() + 60_000_000_000L
             while (pcm.sumOf { it.size } < samples.size * 2 && System.nanoTime() < deadline) {
                 shadowOf(Looper.getMainLooper()).idle()
                 player.playerError?.let { throw it }
