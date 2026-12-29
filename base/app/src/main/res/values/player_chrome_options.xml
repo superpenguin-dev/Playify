@@ -10,5 +10,5 @@
     <string name="player_cover_size">Cover art size</string>
     <string name="player_cover_size_detail">Adjust the cover size below full screen</string>
     <string name="player_cover_animation">Animate album cover</string>
-    <string name="player_cover_animation_detail">Slowly zoom the cover in and out while a track plays; turn off to keep it still</string>
+    <string name="player_cover_animation_detail">Play Apple Music's animated album cover when the album has one; otherwise the cover stays still</string>
 </resources>

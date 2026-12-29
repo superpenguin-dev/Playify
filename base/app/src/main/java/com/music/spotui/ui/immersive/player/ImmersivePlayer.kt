@@ -13,7 +13,8 @@
  */
 package com.music.spotui.ui.immersive.player
 
-import com.music.spotui.ui.components.artworkLoop
+import com.music.spotui.ui.components.MotionArtworkVideo
+import com.music.spotui.ui.components.rememberAppleMotionArtwork
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
@@ -745,6 +746,9 @@ fun ImmersivePlayer(
                 val coverSize by animateFloatAsState(coverSizeTarget,
                     tween(if (reduceMotion) 0 else 650, easing = FastOutSlowInEasing), label = "playerCoverSize")
                 val heroMode = coverSize > 0f
+                // Apple's real animated cover replaces the still one (tall in full screen);
+                // no motion artwork for the album: the still cover stays, no zoom.
+                val motionUrl = rememberAppleMotionArtwork(state.artist, state.album)?.url(tall = coverSize > 0.5f)
                 Box(Modifier.fillMaxSize()) {
                 if (heroMode) {
                     // A soft floor under the credits and controls, darkening towards the bottom.
@@ -925,12 +929,15 @@ fun ImmersivePlayer(
                                 contentScale = ContentScale.Crop,
                                 loading = placeholder(R.drawable.placeholder),
                                 failure = placeholder(R.drawable.placeholder),
-                                modifier = Modifier.fillMaxSize().artworkLoop(PlayerSheet.open.value && state.playing && !state.buffering && !state.adPlaying && !canvasOn && panel == Panel.NONE),
+                                modifier = Modifier.fillMaxSize(),
                                 requestBuilderTransform = { it.override(COVER_DECODE_PX) },
                             )
                             if (coverSwipe.overrideCoverUrl == null && coverSwipe.outgoingCoverUrl == null) {
                                 SongBlendCover(blend, Modifier.fillMaxSize()) { it.override(COVER_DECODE_PX) }
                             }
+                            if (motionUrl != null && !canvasOn) MotionArtworkVideo(motionUrl,
+                                playing = PlayerSheet.open.value && state.playing && !state.buffering && !state.adPlaying && panel == Panel.NONE,
+                                modifier = Modifier.fillMaxSize())
                         }
                     }
 
@@ -1381,6 +1388,7 @@ private fun LandscapePlayer(
         if (lyricsFullscreen) 1f else 0f,
         tween(lyricsMotionMs, easing = FastOutSlowInEasing), label = "landscapeLyricsExpansion",
     )
+    val motionUrl = rememberAppleMotionArtwork(state.artist, state.album)?.url(tall = false)
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         PlayerDismissStrip(tint) { actions.close() }
         AnimatedVisibility(
@@ -1486,12 +1494,15 @@ private fun LandscapePlayer(
                                         contentScale = ContentScale.Crop,
                                         loading = placeholder(R.drawable.placeholder),
                                         failure = placeholder(R.drawable.placeholder),
-                                        modifier = Modifier.fillMaxSize().artworkLoop(PlayerSheet.open.value && state.playing && !state.buffering && !state.adPlaying && panel == Panel.NONE),
+                                        modifier = Modifier.fillMaxSize(),
                                         requestBuilderTransform = { it.override(COVER_DECODE_PX) },
                                     )
                                     if (coverSwipe.overrideCoverUrl == null && coverSwipe.outgoingCoverUrl == null) {
                                         SongBlendCover(state.blend, Modifier.fillMaxSize()) { it.override(COVER_DECODE_PX) }
                                     }
+                                    if (motionUrl != null) MotionArtworkVideo(motionUrl,
+                                        playing = PlayerSheet.open.value && state.playing && !state.buffering && !state.adPlaying && panel == Panel.NONE,
+                                        modifier = Modifier.fillMaxSize())
                                 }
                             }
                         }
