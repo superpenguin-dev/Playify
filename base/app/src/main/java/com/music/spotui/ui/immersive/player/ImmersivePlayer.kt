@@ -1105,7 +1105,7 @@ private fun PlayerBackdrop(
                 .graphicsLayer {
                     scaleX = 1.35f
                     scaleY = -1.35f
-                    alpha = 0.44f
+                    alpha = 0.26f
                 },
             requestBuilderTransform = { it.override(96).transform(BackdropBlurTransformation) },
         )
