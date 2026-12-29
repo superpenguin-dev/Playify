@@ -410,25 +410,17 @@ fun artworkMeshColors(bitmap: Bitmap): List<Color> {
             .generate()
 
     val pal = pull(clearFilters = false).let { if (it.swatches.isEmpty()) pull(clearFilters = true) else it }
-    val priority = listOfNotNull(
-        pal.vibrantSwatch,
-        pal.darkVibrantSwatch,
-        pal.lightVibrantSwatch,
-        pal.lightMutedSwatch,
-        pal.dominantSwatch,
-        pal.mutedSwatch,
-    ).map { Color(it.rgb) }
-
+    // Use the actual image swatches, ranked mainly by how much of the cover they occupy.
+    // Named "vibrant" swatches can be tiny accents, so putting them first made the whole
+    // background drift toward a colour that barely appears in the artwork.
     val scored = pal.swatches
         .sortedByDescending { sw ->
-            val hsl = sw.hsl
-            // Keep the cover's actual balance: highly saturated accent colours should not
-            // drown out large neutral or softly tinted areas of the sleeve.
-            sw.population.toFloat() * (0.72f + 0.65f * hsl[1])
+            val saturation = sw.hsl[1]
+            sw.population.toFloat() * (0.92f + 0.16f * saturation)
         }
         .map { Color(it.rgb) }
 
-    val distinct = (priority + scored).distinctEnough()
+    val distinct = scored.distinctEnough()
     return when {
         distinct.isEmpty() -> FallbackColors
         distinct.size >= 4 -> distinct.take(4)
@@ -472,20 +464,15 @@ private fun Color.hsl(): FloatArray =
     FloatArray(3).also { ColorUtils.colorToHSL(toArgb(), it) }
 
 private fun Color.tuned(): Color {
-    val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(toArgb(), hsl)
-    // A small lift keeps colours lively without inventing saturation that is not in the art.
-    hsl[1] = (hsl[1] * 1.18f).coerceAtMost(0.88f)
-    // Preserve light artwork tones (cream, paper white, pale pastels) instead of crushing
-    // every sampled colour into the same dark mid-tone.
-    hsl[2] = hsl[2].coerceIn(0.24f, 0.68f)
-    return Color(ColorUtils.HSLToColor(hsl))
+    // Keep the sampled swatch faithful to the artwork. The backdrop's scrim and dark
+    // base handle text contrast; altering every swatch here caused colour drift.
+    return this
 }
 
 private fun Color.dimmed(): Color {
     val hsl = FloatArray(3)
     ColorUtils.colorToHSL(toArgb(), hsl)
-    hsl[1] = (hsl[1] * 1.45f).coerceAtMost(0.92f)
-    hsl[2] = 0.22f
+    // Darken only the foundation layer. Keep the cover's hue and saturation unchanged.
+    hsl[2] = (hsl[2] * 0.42f).coerceIn(0.10f, 0.24f)
     return Color(ColorUtils.HSLToColor(hsl))
 }
