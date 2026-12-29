@@ -48,8 +48,14 @@ internal class HeroFadeBrushCache {
         if (current != null && lastStartY == startY && lastEndY == endY && lastFadeShare == fadeShare) {
             return current
         }
+        // Smoothstep-shaped stops: a straight linear fade shows a visible edge where it
+        // starts and where it ends; easing both ends melts the cover into the backdrop.
         return Brush.verticalGradient(
-            colors = listOf(Color.Black, Color.Black.copy(alpha = 1f - fadeShare)),
+            0.00f to Color.Black,
+            0.30f to Color.Black.copy(alpha = 1f - 0.16f * fadeShare),
+            0.55f to Color.Black.copy(alpha = 1f - 0.50f * fadeShare),
+            0.80f to Color.Black.copy(alpha = 1f - 0.84f * fadeShare),
+            1.00f to Color.Black.copy(alpha = 1f - fadeShare),
             startY = startY,
             endY = endY,
         ).also {

@@ -1,0 +1,8 @@
+<resources>
+    <string name="player_cover_fullscreen">Album-Cover im Vollbild</string>
+    <string name="player_cover_fullscreen_detail">Cover füllt den Player; aus für den Größen-Regler</string>
+    <string name="player_cover_size">Cover-Größe</string>
+    <string name="player_cover_size_detail">Cover-Größe unterhalb von Vollbild anpassen</string>
+    <string name="player_cover_animation">Album-Cover animieren</string>
+    <string name="player_cover_animation_detail">Cover zoomt beim Abspielen langsam rein und raus; aus, damit es still bleibt</string>
+</resources>

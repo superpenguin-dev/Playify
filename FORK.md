@@ -14,5 +14,6 @@ Modifications in this fork:
 - YouTube Music as an Android music account: Home, library, account mutations, web playback, native queue, background playback, lyrics position, downloads through extensions and online radio after downloaded songs. Radio after a playlist is a separate opt-in; recommendation shelves are excluded from the playlist itself.
 - YTM document-start content filter adapted from uBlock Origin/uAssets, with source revisions and license notices in THIRD_PARTY_NOTICES.md.
 - Immersive regular cover sizing (maximum 45% of the former expansion range) with a separate full-screen switch, and Russian display/thermal-setting translations.
+- Full-screen cover bleeds behind the credits and controls with a long eased fade into a stronger blurred reflection, animated geometry when full screen is toggled, and a separate "Animate album cover" switch for the slow zoom in/out (independent of Spotify Canvas).
 
 Upstream license (GPL-3.0) and credits are kept unchanged.

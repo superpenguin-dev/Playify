@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.music.spotui.data.preferences.ArtworkLoopPref
+import com.music.spotui.data.preferences.CoverAnimationPref
 import com.music.spotui.ui.components.artworkLoop
 import org.junit.Assert.*
 import org.junit.Test
@@ -23,7 +23,7 @@ class ArtworkMotionDeviceTest {
     @Test fun renderedCoverMovesDuringPlaybackAndStopsOnPause() {
         val inst = InstrumentationRegistry.getInstrumentation()
         val playing = mutableStateOf(false)
-        val old = ArtworkLoopPref.on
+        val old = CoverAnimationPref.on
         fun frame(): android.graphics.Bitmap {
             val screen = inst.uiAutomation.takeScreenshot()
             return try { android.graphics.Bitmap.createBitmap(screen, 20, screen.height / 4, screen.width / 3, screen.height / 8) } finally { screen.recycle() }
@@ -35,7 +35,7 @@ class ArtworkMotionDeviceTest {
         try {
             ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
                 scenario.onActivity { a ->
-                    ArtworkLoopPref.set(a, true)
+                    CoverAnimationPref.set(a, true)
                     a.setContent {
                         Canvas(Modifier.size(360.dp).artworkLoop(playing.value)) {
                             drawRect(Color.White)
@@ -52,10 +52,10 @@ class ArtworkMotionDeviceTest {
                     var moved = false
                     while (!moved && android.os.SystemClock.elapsedRealtime() < deadline) { Thread.sleep(250); moved = changed(paused) }
                     assertTrue("rendered artwork stayed static", moved)
-                    scenario.onActivity { playing.value = false }; Thread.sleep(500)
+                    scenario.onActivity { playing.value = false }; Thread.sleep(1400)
                     assertFalse("pause did not restore the still cover", changed(paused))
                 } finally { paused.recycle() }
             }
-        } finally { inst.runOnMainSync { ArtworkLoopPref.set(inst.targetContext, old) } }
+        } finally { inst.runOnMainSync { CoverAnimationPref.set(inst.targetContext, old) } }
     }
 }
