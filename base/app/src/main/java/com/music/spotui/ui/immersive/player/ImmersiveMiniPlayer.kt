@@ -55,6 +55,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -72,7 +74,9 @@ import com.music.spotui.di.SongPlayer
 import com.music.spotui.ui.components.titleMarquee
 import com.music.spotui.ui.immersive.Immersive
 import com.music.spotui.ui.immersive.shell.immersiveGlassSurface
+import com.music.spotui.ui.navigation.PlayerMorphGeometry
 import com.music.spotui.ui.navigation.PlayerSheet
+import com.music.spotui.ui.navigation.playerMorphSpec
 import com.music.spotui.ui.viewmodel.PlayerViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -136,8 +140,15 @@ fun ImmersiveMiniPlayer(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .height(MINI_HEIGHT)
-            .onGloballyPositioned { PlayerSheet.miniTop = it.boundsInWindow().top }
-            .miniPlayerGestures(dragX, swipeScope)
+            .onGloballyPositioned {
+                val b = it.boundsInWindow()
+                PlayerSheet.miniTop = b.top
+                // Where the morph grows from and shrinks back to.
+                PlayerSheet.morph.miniBounds =
+                    PlayerMorphGeometry.RectPx(b.left, b.top, b.width, b.height)
+            }
+            .graphicsLayer { alpha = PlayerMorphGeometry.miniAlpha(PlayerSheet.morph.current) }
+            .miniPlayerGestures(dragX, swipeScope, com.music.spotui.ui.look.rememberReduceMotion())
             .immersiveGlassSurface(shape, interactionSource = capsuleSource)
             .clip(shape)
             .background(Brush.horizontalGradient(listOf(primaryGlow, secondaryGlow)))
@@ -278,10 +289,16 @@ private fun animateMiniTrackStep(
 
 
 /**
- * A swipe along the capsule changes track (past [TRACK_SWIPE_THRESHOLD]); a pull up opens the
- * player. A tap is left to the capsule's own click.
+ * A swipe along the capsule changes track (past [TRACK_SWIPE_THRESHOLD]); a pull up morphs the
+ * capsule into the full player, following the finger, and letting go snaps it open or back
+ * (see [com.music.spotui.ui.navigation.PlayerMorphState]). The axis is locked at the touch
+ * slop, so the two never fight. A tap is left to the capsule's own click.
  */
-private fun Modifier.miniPlayerGestures(dragX: Animatable<Float, *>, scope: CoroutineScope): Modifier = pointerInput(dragX) {
+private fun Modifier.miniPlayerGestures(
+    dragX: Animatable<Float, *>,
+    scope: CoroutineScope,
+    reduceMotion: Boolean,
+): Modifier = pointerInput(dragX, reduceMotion) {
     val threshold = TRACK_SWIPE_THRESHOLD.toPx()
     val maxFree = 56.dp.toPx()
     val slideOut = 120.dp.toPx()
@@ -290,8 +307,32 @@ private fun Modifier.miniPlayerGestures(dragX: Animatable<Float, *>, scope: Coro
         val slopped = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
         val moved = slopped.position - down.position
         if (abs(moved.y) > abs(moved.x)) {
-            if (moved.y < 0f) PlayerSheet.show()
-            drag(slopped.id) { it.consume() }
+            val morph = PlayerSheet.morph
+            val velocity = VelocityTracker()
+            velocity.addPointerInputChange(slopped)
+            morph.beginDrag(morph.miniBounds?.top?.takeIf { it > 1f } ?: size.height * 12f)
+            morph.dragDelta(moved.y)
+            val finished = drag(slopped.id) { change ->
+                velocity.addPointerInputChange(change)
+                morph.dragDelta(change.positionChange().y)
+                change.consume()
+            }
+            val (target, at) = morph.release(if (finished) velocity.calculateVelocity().y else 0f)
+            scope.launch {
+                morph.fraction.snapTo(at)
+                morph.clearHeld()
+                if (target == 1f) {
+                    // The overlay's spring carries it the rest of the way, finger speed included.
+                    PlayerSheet.show()
+                } else {
+                    morph.fraction.animateTo(
+                        0f,
+                        playerMorphSpec(reduceMotion),
+                        initialVelocity = morph.releaseVelocity,
+                    )
+                    morph.releaseVelocity = 0f
+                }
+            }
             return@awaitEachGesture
         }
         var dragged = moved.x
