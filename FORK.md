@@ -18,4 +18,6 @@ Modifications in this fork:
 
 - Apple Music motion artwork: the player shows the album's real animated cover (tall variant in full screen) via Apple's unofficial web-player catalog endpoint (`editorialVideo`), cached per album with a still-cover fallback when an album has none; the old cover zoom was removed.
 
+- Mini player morph: the capsule itself expands into the full player (one expansion fraction drives the container rectangle, corner radius, content crossfade and page dimming), draggable up from the capsule and back down from the player with a spring snap; horizontal swipe still changes track.
+
 Upstream license (GPL-3.0) and credits are kept unchanged.
