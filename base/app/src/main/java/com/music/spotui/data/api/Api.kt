@@ -95,10 +95,8 @@ class Api constructor(
         @Volatile var libraryRoot: List<LibraryEntry>? = null
         /** Contents of the library folders opened so far, by folder uri. */
         val folders = java.util.concurrent.ConcurrentHashMap<String, List<LibraryEntry>>()
-
         /** A playlist's songs were changed from the app: the next page of it reads them again. */
         fun invalidatePlaylist(playlistId: String) = PlaylistFresh.drop("spotify:playlist:$playlistId")
-
         /** Drop all cached feeds (e.g. on logout / account switch). */
         fun clear() {
             PlaylistFresh.drop(null)
@@ -110,12 +108,10 @@ class Api constructor(
             ScreenCache.clear()
         }
     }
-
     object LikedCache {
         @Volatile var tracks: List<SongsModel>? = null
         private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
         @Volatile private var loading: kotlinx.coroutines.Deferred<List<SongsModel>?>? = null
-
         /**
          * All liked songs, loaded once for the whole app (not again by every screen that needs
          * them, nor started over when that screen closes before the end).
@@ -132,7 +128,6 @@ class Api constructor(
                 }.getOrNull()?.also { if (tracks == null) tracks = it }
             }.also { loading = it }
         }
-
         /**
          * [head] (the newest liked songs, from Spotify) then the rest of [known] after them.
          * A song unliked inside the head's span is gone from it, so it goes from the list too.
@@ -143,7 +138,6 @@ class Api constructor(
             val last = head.last().spotifyTrackId
             return known.any { it.spotifyTrackId == last }
         }
-
         fun merge(head: List<SongsModel>, known: List<SongsModel>): List<SongsModel> {
             val ids = head.mapTo(HashSet()) { it.spotifyTrackId }
             val lastHead = head.lastOrNull()?.spotifyTrackId
@@ -153,35 +147,28 @@ class Api constructor(
             return head + tail
         }
     }
-
     /** True once the Web Player is signed in and ready (waits up to 30 s at startup). */
     private suspend fun ready(): Boolean =
         try {
             if (!com.music.spotui.data.NetworkStatus.awaitOnline()) false else
                 com.music.spotui.data.NetworkStatus.read { withTimeoutOrNull(30_000) { api.ready.first { it } } != null }
         } catch (_: com.music.spotui.data.NoInternetConnection) { false }
-
     /**
      * For reads that go straight to Spotify over HTTP (Home and search): ready as soon as a token is in hand,
      * the one kept from the last launch included, without waiting for the page to load.
      */
     private suspend fun readyToRead(): Boolean =
         com.music.spotui.data.NetworkStatus.awaitOnline() && (api.ready.value || runCatching { app.myspoti.host.android.MyspotiRuntime.spotify.http.hasToken() }.getOrDefault(false) || ready())
-
     private suspend fun diskHome(): HomeFeedModel? =
         withContext(Dispatchers.IO) { ScreenCache.home.read() }?.also { HomeCache.home = it }
-
     private fun notSignedIn() = context.getString(when {
         !com.music.spotui.data.NetworkStatus.isOnline(context) -> R.string.no_internet_connection
         com.music.spotui.data.catalog.CatalogRuntime.signedIn() -> R.string.spotify_temporarily_unavailable
         else -> R.string.not_signed_in
     })
-
     // ── Mapping ──
-
     private fun cover(images: List<Image>) = images.best(300)?.url.orEmpty()
     private fun big(images: List<Image>) = images.best(640)?.url.orEmpty()
-
     fun songOf(t: Track): SongsModel {
         val id = t.uri.substringAfterLast(':')
         val singer = t.artists.joinToString(", ") { it.name }
@@ -244,13 +231,11 @@ class Api constructor(
             rowUid = t.uid.orEmpty(),
         )
     }
-
     /** [songs] with the playlist's local files played from this device's own copy, when there is one. */
     private suspend fun withDeviceFiles(songs: List<SongsModel>): List<SongsModel> {
         if (songs.none { it.url.startsWith(LocalFileMatch.SPOTIFY_PREFIX) }) return songs
         return LocalFileMatch.resolve(songs, LocalMusic.tracks(context))
     }
-
     private fun episodeSong(e: app.myspoti.api.Episode): SongsModel {
         val id = e.uri.substringAfterLast(':')
         val key = if (e.uri.startsWith("spotify:chapter:")) "chapter:$id" else "episode:$id"
@@ -273,10 +258,8 @@ class Api constructor(
             showId = e.show?.uri?.substringAfterLast(':').orEmpty(),
         )
     }
-
     /** The id the UI keys an item by: Spotify's bare id, or the whole uri of an item of another provider. */
     private fun idOf(uri: String) = if (uri.startsWith("spotify:")) uri.substringAfterLast(':') else uri
-
     private fun albumOf(a: Album) = AlbumsModel(
         spotifyId = idOf(a.uri),
         id = stableId("album:${a.uri}"),
@@ -286,7 +269,6 @@ class Api constructor(
         time = a.releaseDate?.take(10).orEmpty(),
         type = a.type,
     )
-
     private fun artistOf(a: Artist) = ArtistsModel(name = a.name, coverUri = cover(a.images), id = idOf(a.uri))
 
     private fun playlistEntry(p: Playlist) = LibraryEntry(
