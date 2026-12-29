@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
+private fun prefs(c: Context) = c.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
+
 /**
  * Animated album cover (Settings > Display): the slow zoom in/out and drift of the still cover
  * while a track plays. Separate from [ArtworkLoopPref] (Spotify Canvas), so turning the zoom

@@ -23,7 +23,7 @@ fun isLyricsExtraSourcesOff(c: Context): Boolean = prefs(c).let { it.contains(KE
 fun isLyricsWordSync(c: Context): Boolean = prefs(c).getBoolean("lyrics_word_sync", true)
 fun setLyricsWordSync(c: Context, v: Boolean) = prefs(c).edit().putBoolean("lyrics_word_sync", v).apply()
 
-internal fun prefs(c: Context) = c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+private fun prefs(c: Context) = c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
 /**
  * Genius (on by default): what a song means and the notes on its lines, and Genius's plain-text
