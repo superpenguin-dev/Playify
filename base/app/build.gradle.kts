@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -24,7 +25,7 @@ val debugKeystoreB64 = providers.fileContents(
 ).asText.orNull
 if (!debugKeystoreFile.exists() && debugKeystoreB64 != null) {
     debugKeystoreFile.parentFile.mkdirs()
-    debugKeystoreFile.writeBytes(java.util.Base64.getMimeDecoder().decode(debugKeystoreB64))
+    debugKeystoreFile.writeBytes(Base64.getMimeDecoder().decode(debugKeystoreB64))
 }
 val lineageFile = rootProject.file("keystore/${keystoreProperties.getProperty("lineageFile", "lineage.bin")}")
 
