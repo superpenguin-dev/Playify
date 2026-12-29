@@ -75,7 +75,8 @@ object AppleMotionArtwork {
                         .getOrDefault(null to false)
                     if (cache.size > 200) cache.clear()
                     // A failed lookup (network, token) is retried next time, not remembered as "none".
-                    if (result.first != null) cache[key] = result.first
+                    val art = result.first
+                    if (art != null) cache[key] = art
                     else if (result.second) cache[key] = NONE
                     diagnostics.value = motionDiagnosticText(
                         cleanArtist, cleanAlbum,
