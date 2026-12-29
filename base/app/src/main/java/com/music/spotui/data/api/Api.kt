@@ -469,6 +469,26 @@ class Api constructor(
         )
     }
 
+    /** Search the signed-in YouTube Music catalogue without changing Spotify as the account provider. */
+    suspend fun searchYtmTracks(query: String): Flow<Response<SearchResults>> = flow {
+        emit(Response.Loading())
+        if (query.isBlank()) { emit(Response.Success(SearchResults())); return@flow }
+        try {
+            if (!com.music.spotui.data.NetworkStatus.awaitOnline()) throw com.music.spotui.data.NoInternetConnection()
+            val account = com.music.spotui.di.YtmRuntime.account
+            if (!account.refreshSignIn()) throw app.myspoti.api.account.SignedOut("ytmusic")
+            val rows = app.myspoti.ytmusic.YtmParse.rows(account.api.search(query))
+            val songs = rows.mapNotNull { (it as? app.myspoti.ytmusic.YtmParse.Item.Song)?.track }
+                .distinctBy { it.uri }.take(50).map(::songOf)
+            emit(Response.Success(SearchResults(songs = songs)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("Api", "searchYtmTracks failed", e)
+            emit(Response.Error(e.message ?: "YouTube Music search failed"))
+        }
+    }
+
     /** Tracks, albums, artists and playlists in parallel, then podcasts and episodes. */
     suspend fun searchEverything(query: String): Flow<Response<SearchResults>> = flow {
         emit(Response.Loading())
