@@ -89,16 +89,12 @@ import com.music.spotui.ui.theme.AppPalette
 import com.music.spotui.ui.viewmodel.SearchViewModel
 import com.music.spotui.data.preferences.toRecentItem
 import com.music.spotui.data.preferences.toSong
-
-
 @Composable
 fun SearchScreen(navController: NavController) {
     val searchViewModel : SearchViewModel = viewModel()
     val results by searchViewModel.results.collectAsState()
-
     // Results are live search hits (or empty); never gate the search UI on them.
     val searchResults = (results as? Response.Success)?.data ?: SearchResults()
-
     Surface(
         color = com.music.spotui.ui.theme.PageFill,
         modifier = Modifier
@@ -109,8 +105,6 @@ fun SearchScreen(navController: NavController) {
             loading = results is Response.Loading, failed = results is Response.Error)
     }
 }
-
-
 @OptIn(ExperimentalFoundationApi::class, ExperimentalGlideComposeApi::class)
 @Composable
 fun SumUpSearchScreen(
@@ -121,7 +115,6 @@ fun SumUpSearchScreen(
     failed: Boolean = false,
 ) {
     val context = LocalContext.current
-
     val text = searchViewModel.query
     // Recents are the *items opened from results* (songs/artists/albums), not the
     // typed queries, and only appear once the user taps into the search bar.
@@ -155,7 +148,6 @@ fun SumUpSearchScreen(
             onDismiss = { menuSong = null },
         )
     }
-
     // A tap on a result puts the keyboard away; the query and the list stay as they are.
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
@@ -187,7 +179,6 @@ fun SumUpSearchScreen(
             .filter { !it.equals(text.trim(), ignoreCase = true) }
             .distinct()
     }
-
     LazyColumn(
         state = listState,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = com.music.spotui.ui.components.bottomBarsSpace()),
@@ -198,7 +189,6 @@ fun SumUpSearchScreen(
             .cappedPageWidth()
             .background(com.music.spotui.ui.theme.PageFill)
             .statusBarsPadding()
-
     ){
         item{
             SearchTopBar()
@@ -212,7 +202,6 @@ fun SumUpSearchScreen(
                 searchViewModel.search(it)
             }
         }
-
         if (text.isBlank()) {
             if (searchFocused && recents.isNotEmpty()) {
                 // ── Recent searches: the items the user opened (Spotify-style),
@@ -436,17 +425,14 @@ fun SumUpSearchScreen(
             }
             }
         }
-
     }
 }
-
 /** A single row in the search results: a track, an artist, or an album. */
 sealed class SearchRow {
     data class Song(val song: SongsModel) : SearchRow()
     data class Artist(val artist: com.music.spotui.data.entity.ArtistsModel) : SearchRow()
     data class Album(val album: com.music.spotui.data.entity.AlbumsModel) : SearchRow()
     data class Playlist(val playlist: com.music.spotui.data.entity.LibraryEntry) : SearchRow()
-
     fun stableKey(): String = when (this) {
         is Song -> "song:${song.id}"
         is Artist -> "artist:${artist.id.ifBlank { artist.name }}"
@@ -454,7 +440,6 @@ sealed class SearchRow {
         is Playlist -> "playlist:${playlist.spotifyId.ifBlank { playlist.name }}"
     }
 }
-
 /** The search filter chips (official labels). Podcasts shows shows + episodes. */
 @Composable
 private fun SearchStatus(query: String, loading: Boolean, failed: Boolean, onRetry: () -> Unit) {
@@ -468,7 +453,6 @@ private fun SearchStatus(query: String, loading: Boolean, failed: Boolean, onRet
         }
     }
 }
-
 @Composable
 private fun SearchSourceChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
@@ -481,7 +465,6 @@ private fun SearchSourceChip(label: String, selected: Boolean, onClick: () -> Un
         Text(label, color = if (selected) Color.Black else AppText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
-
 enum class SearchFilter(@androidx.annotation.StringRes val label: Int) {
     Top(R.string.assisted_curation_search_filter_top),
     Songs(R.string.assisted_curation_search_filter_songs),
@@ -491,7 +474,6 @@ enum class SearchFilter(@androidx.annotation.StringRes val label: Int) {
     Podcasts(R.string.assisted_curation_search_filter_podcasts),
     Profiles(R.string.search_filter_profiles),
 }
-
 private fun filterSearchResults(results: SearchResults, filter: SearchFilter): List<SearchRow> = when (filter) {
     SearchFilter.Top -> mixSearchResults(results)
     SearchFilter.Songs -> results.songs.map { SearchRow.Song(it) }
