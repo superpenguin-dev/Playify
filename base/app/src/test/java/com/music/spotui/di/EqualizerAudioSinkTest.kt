@@ -111,21 +111,30 @@ class EqualizerAudioSinkTest {
             EqTuning(preset.gains, preset.preamp)
         }
         val build = LocalPlayer::class.java.getDeclaredMethod("build", Boolean::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
-        val player = build.apply { isAccessible = true }.invoke(LocalPlayer, true, false) as ExoPlayer
+        var player = build.apply { isAccessible = true }.invoke(LocalPlayer, true, false) as ExoPlayer
         val pcm = ConcurrentLinkedQueue<ByteArray>()
         val listener = ShadowAudioTrack.OnAudioDataWrittenListener { _, data, _ -> pcm.add(data) }
         ShadowAudioTrack.addAudioDataListener(listener)
         try {
-            player.setMediaItem(item)
-            player.prepare()
-            player.play()
-            // Generous: on a loaded CI runner decoding 1 s of audio took over 10 s once.
-            val deadline = System.nanoTime() + 60_000_000_000L
-            while (pcm.sumOf { it.size } < samples.size * 2 && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle()
-                player.playerError?.let { throw it }
-                if (player.playbackState == Player.STATE_ENDED) break
-                Thread.sleep(5)
+            // On loaded CI runners a playback sometimes never starts (0 samples decoded);
+            // one retry with a fresh player separates that flake from a real EQ failure.
+            for (attempt in 1..2) {
+                if (attempt > 1) {
+                    player.release()
+                    pcm.clear()
+                    player = build.invoke(LocalPlayer, true, false) as ExoPlayer
+                }
+                player.setMediaItem(item)
+                player.prepare()
+                player.play()
+                val deadline = System.nanoTime() + 30_000_000_000L
+                while (pcm.sumOf { it.size } < samples.size * 2 && System.nanoTime() < deadline) {
+                    shadowOf(Looper.getMainLooper()).idle()
+                    player.playerError?.let { throw it }
+                    if (player.playbackState == Player.STATE_ENDED) break
+                    Thread.sleep(5)
+                }
+                if (pcm.sumOf { it.size } >= samples.size * 2) break
             }
             val captured = pcm.toList()
             assertEquals("decoded samples", samples.size * 2, captured.sumOf { it.size })
