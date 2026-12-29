@@ -202,6 +202,25 @@ fun SumUpSearchScreen(
                 searchViewModel.search(it)
             }
         }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SearchSourceChip("Spotify", searchViewModel.source == com.music.spotui.ui.viewmodel.SearchSource.Spotify) {
+                    if (searchViewModel.source != com.music.spotui.ui.viewmodel.SearchSource.Spotify) {
+                        searchViewModel.source = com.music.spotui.ui.viewmodel.SearchSource.Spotify
+                        if (text.isNotBlank()) searchViewModel.search(text)
+                    }
+                }
+                SearchSourceChip("YouTube Music", searchViewModel.source == com.music.spotui.ui.viewmodel.SearchSource.YouTubeMusic) {
+                    if (searchViewModel.source != com.music.spotui.ui.viewmodel.SearchSource.YouTubeMusic) {
+                        searchViewModel.source = com.music.spotui.ui.viewmodel.SearchSource.YouTubeMusic
+                        if (text.isNotBlank()) searchViewModel.search(text)
+                    }
+                }
+            }
+        }
         if (text.isBlank()) {
             if (searchFocused && recents.isNotEmpty()) {
                 // ── Recent searches: the items the user opened (Spotify-style),
@@ -297,25 +316,6 @@ fun SumUpSearchScreen(
                             Icon(androidx.compose.material.icons.Icons.Default.Search, null, tint = AppMuted, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(q, color = AppText, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    SearchSourceChip("Spotify", searchViewModel.source == com.music.spotui.ui.viewmodel.SearchSource.Spotify) {
-                        if (searchViewModel.source != com.music.spotui.ui.viewmodel.SearchSource.Spotify) {
-                            searchViewModel.source = com.music.spotui.ui.viewmodel.SearchSource.Spotify
-                            searchViewModel.search(text)
-                        }
-                    }
-                    SearchSourceChip("YouTube Music", searchViewModel.source == com.music.spotui.ui.viewmodel.SearchSource.YouTubeMusic) {
-                        if (searchViewModel.source != com.music.spotui.ui.viewmodel.SearchSource.YouTubeMusic) {
-                            searchViewModel.source = com.music.spotui.ui.viewmodel.SearchSource.YouTubeMusic
-                            searchViewModel.search(text)
                         }
                     }
                 }
