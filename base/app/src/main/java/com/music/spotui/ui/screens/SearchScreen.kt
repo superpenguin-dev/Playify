@@ -312,7 +312,26 @@ fun SumUpSearchScreen(
                     }
                 }
             }
-            item { SearchFilterChips(filter) { searchViewModel.filter = it } }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SearchSourceChip("Spotify", searchViewModel.source == com.music.spotui.ui.viewmodel.SearchSource.Spotify) {
+                        if (searchViewModel.source != com.music.spotui.ui.viewmodel.SearchSource.Spotify) {
+                            searchViewModel.source = com.music.spotui.ui.viewmodel.SearchSource.Spotify
+                            searchViewModel.search(text)
+                        }
+                    }
+                    SearchSourceChip("YouTube Music", searchViewModel.source == com.music.spotui.ui.viewmodel.SearchSource.YouTubeMusic) {
+                        if (searchViewModel.source != com.music.spotui.ui.viewmodel.SearchSource.YouTubeMusic) {
+                            searchViewModel.source = com.music.spotui.ui.viewmodel.SearchSource.YouTubeMusic
+                            searchViewModel.search(text)
+                        }
+                    }
+                }
+            }
+            item { if (searchViewModel.source == com.music.spotui.ui.viewmodel.SearchSource.Spotify) SearchFilterChips(filter) { searchViewModel.filter = it } }
             // Loading, nothing found and a failure each say what they are (never an empty page).
             if (filter != SearchFilter.Profiles && mixed.isEmpty() && results.shows.isEmpty() && results.episodes.isEmpty()) item {
                 SearchStatus(text, loading, failed) { searchViewModel.retry() }
@@ -447,6 +466,19 @@ private fun SearchStatus(query: String, loading: Boolean, failed: Boolean, onRet
                 color = AppText, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
+    }
+}
+
+@Composable
+private fun SearchSourceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.height(34.dp).clip(RoundedCornerShape(18.dp))
+            .background(if (selected) AppAccent else tone(0xFF2A2A2A))
+            .pressable(0.96f, onClick = onClick)
+            .padding(horizontal = 14.dp),
+    ) {
+        Text(label, color = if (selected) Color.Black else AppText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
