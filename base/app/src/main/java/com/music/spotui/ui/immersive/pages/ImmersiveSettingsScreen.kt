@@ -1247,7 +1247,7 @@ private fun DisplayPage(open: (SettingsPage) -> Unit, back: () -> Unit) {
                         detail = stringResource(R.string.player_cover_fullscreen_detail),
                     )
                 }
-                row { ImmersiveSwitchRow(stringResource(R.string.player_cover_animation), checked = com.music.spotui.data.preferences.CoverAnimationPref.on, onChecked = { com.music.spotui.data.preferences.CoverAnimationPref.set(ctx, it) }, detail = stringResource(R.string.player_cover_animation_detail)) }
+                row { ImmersiveSwitchRow(stringResource(R.string.player_cover_animation), checked = com.music.spotui.data.preferences.CoverAnimationPref.on, onChecked = { com.music.spotui.data.preferences.CoverAnimationPref.set(ctx, it) }, detail = stringResource(R.string.player_cover_animation_detail) + "\n" + com.music.spotui.data.api.AppleMotionArtwork.diagnostics.value) }
             }
             row {
                 ImmersiveSwitchRow(stringResource(R.string.settings_player_source_title), checked = com.music.spotui.data.preferences.PlayerSourceLinePref.on,

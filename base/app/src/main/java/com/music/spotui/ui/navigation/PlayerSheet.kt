@@ -36,9 +36,6 @@ object PlayerSheet {
 
     /** The mini player's top edge in the window (px), where the player rises from and goes back to. */
     var miniTop by mutableFloatStateOf(0f)
-
-    /** The Immersive look's capsule-to-player morph (see [PlayerMorphState]). */
-    val morph = PlayerMorphState()
 }
 
 /**

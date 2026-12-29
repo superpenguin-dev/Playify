@@ -129,4 +129,15 @@ class AppleMotionArtworkTest {
         assertEquals(1, candidates.size)
         assertEquals(1736268215L, candidates[0].id)
     }
+
+    @Test fun diagnosticTextNamesAlbumAndOutcome() {
+        assertEquals(
+            "Last motion lookup: Michael Jackson – Thriller: motion found.",
+            motionDiagnosticText("Michael Jackson", "Thriller", "motion found"),
+        )
+        assertEquals(
+            "Last motion lookup: ? – ?: no album metadata.",
+            motionDiagnosticText("", "", "no album metadata"),
+        )
+    }
 }
