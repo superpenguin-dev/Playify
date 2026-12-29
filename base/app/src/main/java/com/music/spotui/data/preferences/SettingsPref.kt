@@ -23,7 +23,7 @@ fun isLyricsExtraSourcesOff(c: Context): Boolean = prefs(c).let { it.contains(KE
 fun isLyricsWordSync(c: Context): Boolean = prefs(c).getBoolean("lyrics_word_sync", true)
 fun setLyricsWordSync(c: Context, v: Boolean) = prefs(c).edit().putBoolean("lyrics_word_sync", v).apply()
 
-private fun prefs(c: Context) = c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+internal fun prefs(c: Context) = c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
 /**
  * Genius (on by default): what a song means and the notes on its lines, and Genius's plain-text
@@ -439,26 +439,6 @@ object ArtworkLoopPref {
     private const val KEY = "artwork_loop"
     // Canvas is on by default; a user's explicit off choice remains respected.
     var on by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, true))
-        private set
-    fun set(c: Context, value: Boolean) {
-        on = value
-        prefs(c).edit().putBoolean(KEY, value).apply()
-    }
-}
-
-/**
- * Animated album cover (Settings > Display): the slow zoom in/out and drift of the still cover
- * while a track plays. Separate from [ArtworkLoopPref] (Spotify Canvas), so turning the zoom
- * off keeps Canvas videos. Until it is set on its own it follows the old combined switch.
- */
-object CoverAnimationPref {
-    private const val KEY = "player_cover_animation"
-    var on by androidx.compose.runtime.mutableStateOf(
-        prefs(com.music.spotui.di.Graph.app).let { store ->
-            if (store.contains(KEY)) store.getBoolean(KEY, true)
-            else store.getBoolean("artwork_loop", true)
-        }
-    )
         private set
     fun set(c: Context, value: Boolean) {
         on = value

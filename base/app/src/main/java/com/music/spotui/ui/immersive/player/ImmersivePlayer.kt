@@ -182,9 +182,8 @@ internal val PLAYER_MAX_WIDTH = 560.dp
 private const val PANEL_TRAVEL_MS = com.music.spotui.ui.immersive.motion.ImmersiveMotion.LONG_MS
 
 private val ArtCorner = RoundedCornerShape(8.dp)
-/** How much of the full-screen cover's height its bottom edge spends fading into the backdrop. */
+// The full-screen cover spends this share of its height fading out, bleeding past the credits.
 private const val HERO_FADE_FRACTION = 0.60f
-/** How far past the credits the full-screen cover bleeds, so it melts into the controls. */
 private val HERO_EXTRA_BLEED = 132.dp
 private const val MIX_BEAT_GROW = 0.025f
 
@@ -684,10 +683,8 @@ fun ImmersivePlayer(
         val landscape = window.playerSideBySide(maxWidth, maxHeight)
         val sidePane = window.large && maxWidth >= SIDE_PANE_MIN_WIDTH
         val playerWidth = maxWidth
-        PlayerBackdrop(
-            palette, outgoingPalette, blend, state.coverUrl, shownCoverUrl, portrait = !landscape,
-            fullScreenCover = !landscape && com.music.spotui.data.preferences.ImmersivePlayerCoverPref.fullScreen,
-        )
+        PlayerBackdrop(palette, outgoingPalette, blend, state.coverUrl, shownCoverUrl, portrait = !landscape,
+            fullScreenCover = !landscape && com.music.spotui.data.preferences.ImmersivePlayerCoverPref.fullScreen)
         if (canvasUrl != null) {
             com.music.spotui.ui.screens.CanvasVideo(
                 url = canvasUrl,
@@ -740,30 +737,20 @@ fun ImmersivePlayer(
                 sidePane = sidePane,
             ) else {
                 val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-                // Interpolate the expanded cover; every size collapses to the same queue/lyrics thumbnail.
-                // Toggling full screen (or moving the size slider) glides the cover to its new
-                // geometry instead of snapping it there.
+                // Interpolate the expanded cover; every size collapses to the same thumbnail, and
+                // toggling full screen glides the cover to its new geometry instead of snapping.
                 val coverSizeTarget = com.music.spotui.data.preferences.PlayerCoverSizing.expansion(
                     com.music.spotui.data.preferences.ImmersivePlayerCoverPref.size,
                     com.music.spotui.data.preferences.ImmersivePlayerCoverPref.fullScreen, window.large)
-                val coverSize by animateFloatAsState(
-                    targetValue = coverSizeTarget,
-                    animationSpec = tween(if (reduceMotion) 0 else 650, easing = FastOutSlowInEasing),
-                    label = "playerCoverSize",
-                )
+                val coverSize by animateFloatAsState(coverSizeTarget,
+                    tween(if (reduceMotion) 0 else 650, easing = FastOutSlowInEasing), label = "playerCoverSize")
                 val heroMode = coverSize > 0f
                 Box(Modifier.fillMaxSize()) {
                 if (heroMode) {
-                    // A soft floor under the credits and controls: the cover's reflection
-                    // darkens gradually towards the bottom instead of ending at a visible seam.
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(360.dp)
-                            .align(Alignment.BottomCenter)
-                            .graphicsLayer { alpha = coverSize * (1f - collapse.value).coerceIn(0f, 1f) }
-                            .background(BottomHeroScrim),
-                    )
+                    // A soft floor under the credits and controls, darkening towards the bottom.
+                    Box(Modifier.fillMaxWidth().height(360.dp).align(Alignment.BottomCenter)
+                        .graphicsLayer { alpha = coverSize * (1f - collapse.value).coerceIn(0f, 1f) }
+                        .background(BottomHeroScrim))
                 }
                 Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Box(Modifier.fillMaxWidth().zIndex(2f)) {
@@ -1067,31 +1054,6 @@ private const val CANVAS_OPEN_ZOOM = 0.08f
 /** How much the sleeve grows as it opens into the clip. */
 private const val CANVAS_COVER_GROW = 0.12f
 
-private val CanvasShade = Brush.verticalGradient(
-    listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.05f), Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.8f)),
-)
-
-private val TopHeroScrim = Brush.verticalGradient(
-    0.00f to Color.Black.copy(alpha = 0.34f),
-    0.45f to Color.Black.copy(alpha = 0.16f),
-    0.75f to Color.Black.copy(alpha = 0.05f),
-    1.00f to Color.Transparent,
-)
-
-private val BottomHeroScrim = Brush.verticalGradient(
-    0.00f to Color.Transparent,
-    0.45f to Color.Black.copy(alpha = 0.18f),
-    0.75f to Color.Black.copy(alpha = 0.38f),
-    1.00f to Color.Black.copy(alpha = 0.58f),
-)
-
-private val PortraitBackdropShade = Brush.verticalGradient(
-    0.00f to Color.Transparent,
-    0.42f to Color.Black.copy(alpha = 0.14f),
-    0.72f to Color.Black.copy(alpha = 0.22f),
-    1.00f to Color.Black.copy(alpha = 0.16f),
-)
-
 /**
  * The Canvas of the song shown, as the Classic player finds it (same view model, cache and
  * settings: Canvases off, data saver, Wi-Fi only, energy saving); null when there is none.
@@ -1124,13 +1086,9 @@ private fun PlayerBackdrop(
     portrait: Boolean = false,
     fullScreenCover: Boolean = false,
 ) {
-    // With the cover full screen its blurred reflection carries more of the lower player, so
-    // the fade at the cover's bottom edge lands on the same picture instead of a flat colour.
-    val reflectionAlpha by animateFloatAsState(
-        targetValue = if (fullScreenCover) 0.42f else 0.26f,
-        animationSpec = tween(650, easing = FastOutSlowInEasing),
-        label = "backdropReflection",
-    )
+    // Full screen, the blurred reflection carries more of the lower player under the fade.
+    val reflectionAlpha by animateFloatAsState(if (fullScreenCover) 0.42f else 0.26f,
+        tween(650, easing = FastOutSlowInEasing), label = "backdropReflection")
     MeshGradientBackground(
         palette = if (blend == null) palette else lerp(outgoing, palette, blend.progress()),
         trackKey = trackKey,

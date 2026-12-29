@@ -545,18 +545,10 @@ fun SettingsScreen(navController: NavController) {
                 checked = com.music.spotui.data.preferences.PlayerSourceLinePref.on,
                 onChecked = { com.music.spotui.data.preferences.PlayerSourceLinePref.set(ctx, it) },
             )
-            OptionRow(
-                label = stringResource(R.string.artwork_loop_title),
-                detail = stringResource(R.string.artwork_loop_detail),
-                checked = com.music.spotui.data.preferences.ArtworkLoopPref.on,
-                onChecked = { com.music.spotui.data.preferences.ArtworkLoopPref.set(ctx, it) },
-            )
-            OptionRow(
-                label = stringResource(R.string.player_cover_animation),
-                detail = stringResource(R.string.player_cover_animation_detail),
-                checked = com.music.spotui.data.preferences.CoverAnimationPref.on,
-                onChecked = { com.music.spotui.data.preferences.CoverAnimationPref.set(ctx, it) },
-            )
+            OptionRow(label = stringResource(R.string.artwork_loop_title), detail = stringResource(R.string.artwork_loop_detail),
+                checked = com.music.spotui.data.preferences.ArtworkLoopPref.on, onChecked = { com.music.spotui.data.preferences.ArtworkLoopPref.set(ctx, it) })
+            OptionRow(label = stringResource(R.string.player_cover_animation), detail = stringResource(R.string.player_cover_animation_detail),
+                checked = com.music.spotui.data.preferences.CoverAnimationPref.on, onChecked = { com.music.spotui.data.preferences.CoverAnimationPref.set(ctx, it) })
             OptionRow(
                 label = stringResource(R.string.settings_solid_nav_title),
                 detail = stringResource(R.string.settings_solid_nav_detail),

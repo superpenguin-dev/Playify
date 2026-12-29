@@ -66,3 +66,30 @@ internal class HeroFadeBrushCache {
         }
     }
 }
+
+/** Scrims that melt the full-screen cover into the backdrop and keep the controls readable. */
+internal val CanvasShade = Brush.verticalGradient(
+    listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.05f), Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.8f)),
+)
+
+internal val TopHeroScrim = Brush.verticalGradient(
+    0.00f to Color.Black.copy(alpha = 0.34f),
+    0.45f to Color.Black.copy(alpha = 0.16f),
+    0.75f to Color.Black.copy(alpha = 0.05f),
+    1.00f to Color.Transparent,
+)
+
+internal val BottomHeroScrim = Brush.verticalGradient(
+    0.00f to Color.Transparent,
+    0.45f to Color.Black.copy(alpha = 0.18f),
+    0.75f to Color.Black.copy(alpha = 0.38f),
+    1.00f to Color.Black.copy(alpha = 0.58f),
+)
+
+internal val PortraitBackdropShade = Brush.verticalGradient(
+    0.00f to Color.Transparent,
+    0.42f to Color.Black.copy(alpha = 0.14f),
+    0.72f to Color.Black.copy(alpha = 0.22f),
+    1.00f to Color.Black.copy(alpha = 0.16f),
+)
+
