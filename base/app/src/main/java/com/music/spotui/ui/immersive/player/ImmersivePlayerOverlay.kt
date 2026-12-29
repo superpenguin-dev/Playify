@@ -176,6 +176,14 @@ fun ImmersivePlayerOverlay(navController: NavController) {
                 .offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
                 .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
                 .clip(RoundedCornerShape(radius))
+                // The capsule's own fill, growing with the container: without it nothing was
+                // visible until the player's contents faded in mid-window, so the morph read
+                // as starting in the middle instead of at the capsule.
+                .background(
+                    com.music.spotui.ui.immersive.Immersive.Page.copy(
+                        alpha = PlayerMorphGeometry.surfaceAlpha(fraction),
+                    ),
+                )
                 // Nothing under the player may take a touch the player leaves alone.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         ) {
@@ -194,21 +202,22 @@ fun ImmersivePlayerOverlay(navController: NavController) {
                 LocalBackdropSourceAlpha provides { PlayerMorphGeometry.contentAlpha(morph.current) },
             ) {
                 // The player is laid out at the window's size throughout, anchored to the
-                // window: the growing container reveals it, its contents crossfading in over
-                // the capsule's and settling the last few dp up as the morph completes. One
-                // composition the whole way, so Canvas and motion artwork never restart.
+                // capsule's bottom edge: it rises with the growing container (controls first,
+                // cover revealed as there is room), its contents crossfading in over the
+                // capsule's. One composition the whole way, so Canvas and motion artwork
+                // never restart.
                 Box(
                     Modifier
                         .offset {
                             IntOffset(
                                 -rect.left.roundToInt(),
-                                -rect.top.roundToInt() + ((1f - fraction) * with(density) { 24.dp.toPx() }).roundToInt(),
+                                (PlayerMorphGeometry.contentTopPx(mini, windowH, fraction) - rect.top).roundToInt(),
                             )
                         }
                         .requiredSize(with(density) { windowW.toDp() }, with(density) { windowH.toDp() })
                         .graphicsLayer {
                             alpha = PlayerMorphGeometry.contentAlpha(fraction)
-                            val s = 0.97f + 0.03f * fraction
+                            val s = 0.99f + 0.01f * fraction
                             scaleX = s
                             scaleY = s
                             transformOrigin = TransformOrigin(0.5f, 1f)
