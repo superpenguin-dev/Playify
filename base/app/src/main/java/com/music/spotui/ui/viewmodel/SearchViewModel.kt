@@ -41,7 +41,7 @@ class SearchViewModel constructor(private val repository: AppRepository = Graph.
 
     /** What is typed and the chip picked: kept here so they are still there back from a result. */
     var query by androidx.compose.runtime.mutableStateOf("")
-    var filter by androidx.compose.runtime.mutableStateOf(com.music.spotui.ui.screens.SearchFilter.Top)
+    var filter by androidx.compose.runtime.mutableStateOf(com.music.spotui.ui.screens.SearchFilter.Top)\n    var source by androidx.compose.runtime.mutableStateOf(SearchSource.Spotify)
 
     /** Runs the last search again (after an error). */
     fun retry() = search(query)
@@ -84,7 +84,7 @@ class SearchViewModel constructor(private val repository: AppRepository = Graph.
         this.query = query
         searchJob?.cancel()
         // Typed again lately (back to a shorter text, a retyped word): the results of then, at once.
-        RecentSearches.get(query)?.let { cached ->
+        RecentSearches.get(source.name + ":" + query)?.let { cached ->
             _results.value = Response.Success(cached)
             _songs.value = Response.Success(cached.songs)
             return
@@ -92,7 +92,7 @@ class SearchViewModel constructor(private val repository: AppRepository = Graph.
         searchJob = viewModelScope.launch(Dispatchers.IO) {
             delay(300) // the debounce: a result per pause in typing, not per letter
             var last: SearchResults? = null
-            repository.searchEverything(query).collect { result ->
+            (if (source == SearchSource.YouTubeMusic) repository.searchYtmTracks(query) else repository.searchEverything(query)).collect { result ->
                 // While the next results load, the last ones stay on screen.
                 val keep = result is Response.Loading && (_results.value as? Response.Success)?.data?.let { it != EMPTY_RESULTS } == true
                 if (!keep && (result !is Response.Loading || _results.value !is Response.Loading)) {
@@ -107,7 +107,7 @@ class SearchViewModel constructor(private val repository: AppRepository = Graph.
                 }
             }
             // Only a search that ran to its end (not one cut by the next letter, nor an error) is remembered.
-            last?.let { RecentSearches.put(query, it) }
+            last?.let { RecentSearches.put(source.name + ":" + query, it) }
         }
     }
 
@@ -130,4 +130,4 @@ class SearchViewModel constructor(private val repository: AppRepository = Graph.
     }
 }
 
-private val EMPTY_RESULTS = SearchResults()
+enum class SearchSource { Spotify, YouTubeMusic }\n\nprivate val EMPTY_RESULTS = SearchResults()
