@@ -8,7 +8,9 @@ class AppRepository constructor(private val api: Api = Graph.api) {
     suspend fun provideHomeFeed(facet: String = "") = api.getHomeFeed(facet)
     suspend fun provideMoreHome(token: String) = api.getMoreHome(token)
 
-    suspend fun searchEverything(query: String) = api.searchEverything(query)\n\n    suspend fun searchYtmTracks(query: String) = api.searchYtmTracks(query)
+    suspend fun searchEverything(query: String) = api.searchEverything(query)
+
+    suspend fun searchYtmTracks(query: String) = api.searchYtmTracks(query)
 
     suspend fun provideArtistOverview(artistName: String, artistId: String = "") = api.getArtistOverview(artistName, artistId)
 
