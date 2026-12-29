@@ -41,7 +41,8 @@ class SearchViewModel constructor(private val repository: AppRepository = Graph.
 
     /** What is typed and the chip picked: kept here so they are still there back from a result. */
     var query by androidx.compose.runtime.mutableStateOf("")
-    var filter by androidx.compose.runtime.mutableStateOf(com.music.spotui.ui.screens.SearchFilter.Top)\n    var source by androidx.compose.runtime.mutableStateOf(SearchSource.Spotify)
+    var filter by androidx.compose.runtime.mutableStateOf(com.music.spotui.ui.screens.SearchFilter.Top)
+    var source by androidx.compose.runtime.mutableStateOf(SearchSource.Spotify)
 
     /** Runs the last search again (after an error). */
     fun retry() = search(query)
@@ -130,4 +131,6 @@ class SearchViewModel constructor(private val repository: AppRepository = Graph.
     }
 }
 
-enum class SearchSource { Spotify, YouTubeMusic }\n\nprivate val EMPTY_RESULTS = SearchResults()
+enum class SearchSource { Spotify, YouTubeMusic }
+
+private val EMPTY_RESULTS = SearchResults()
