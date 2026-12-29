@@ -129,8 +129,8 @@ object AppShuffle {
         }
         if (!usable(ctx) || !dealable(ctx) || !np.uri.startsWith(TRACK)) return false
         val g = gen.incrementAndGet()
-        synchronized(this) { list = ctx; order = emptyList(); at = -1; plain = noted?.takeIf { it.uri == ctx }?.plain; landed = true; startedAt = SystemClock.elapsedRealtime(); retried = false; due = null }
-        Graph.currentSongState.shuffle.value = true
+        val position = SongPlayer.getCurrentPosition()
+        synchronized(this) { list = ctx; order = emptyList(); at = -1; plain = noted?.takeIf { it.uri == ctx }?.plain; landed = true; startedAt = SystemClock.elapsedRealtime(); retried = false; due = null; dueAfter = null }
         MyspotiRuntime.scope.launch {
             val tracks = load(ctx)
             main.post {
@@ -142,12 +142,12 @@ object AppShuffle {
                     if (tracks == null && now.contextUri == ctx) SongPlayer.setPageShuffle(true)
                     return@post
                 }
+                // Rebuild the active playlist immediately, keeping the current song and position.
+                // Deferring until the next track left the shuffle icon on while playback stayed ordered.
                 val back = plain
-                whenPlaying {
-                    val cur = SongPlayer.nowPlaying.value
-                    if (g != gen.get() || cur.contextUri != ctx) return@whenPlaying false
-                    // A song not in the list (one the user queued): Spotify's shuffle, as without the option.
-                    start(ctx, tracks, cur.uri, back, SongPlayer.getCurrentPosition()).also { if (!it) { clear(); SongPlayer.setPageShuffle(true) } }
+                if (!start(ctx, tracks, now.uri, back, position)) {
+                    clear()
+                    SongPlayer.setPageShuffle(true)
                 }
             }
         }
