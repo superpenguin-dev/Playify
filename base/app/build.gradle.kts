@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -16,6 +17,16 @@ val keystoreProperties = Properties().apply {
     }
 }
 val debugKeystoreFile = rootProject.file("keystore/debug.keystore")
+// Fixed public debug key for this fork, tracked base64-encoded so every build (local and CI)
+// signs debug APKs with the same key and they install as updates over each other. Public debug
+// key only (standard "android" passwords); never use it for releases. See FORK.md.
+val debugKeystoreB64 = providers.fileContents(
+    rootProject.layout.projectDirectory.file("keystore/debug.keystore.b64")
+).asText.orNull
+if (!debugKeystoreFile.exists() && debugKeystoreB64 != null) {
+    debugKeystoreFile.parentFile.mkdirs()
+    debugKeystoreFile.writeBytes(Base64.getMimeDecoder().decode(debugKeystoreB64))
+}
 val lineageFile = rootProject.file("keystore/${keystoreProperties.getProperty("lineageFile", "lineage.bin")}")
 
 // -PautomixLab: a test app with its own data, installed alongside every regular/dev build.

@@ -24,7 +24,10 @@ app/google-services.json
 *.keystore
 *.p12
 *.pem
-keystore/
+# Fixed public debug key for this fork (base64 copy is tracked; CI decodes it)
+keystore/*
+!keystore/debug.keystore
+!keystore/debug.keystore.b64
 
 # OS files
 Thumbs.db
