@@ -143,9 +143,13 @@ fun ImmersiveMiniPlayer(modifier: Modifier = Modifier) {
             .onGloballyPositioned {
                 val b = it.boundsInWindow()
                 PlayerSheet.miniTop = b.top
-                // Where the morph grows from and shrinks back to.
-                PlayerSheet.morph.miniBounds =
-                    PlayerMorphGeometry.RectPx(b.left, b.top, b.width, b.height)
+                // Where the morph grows from and shrinks back to. Recorded only while the
+                // morph is at rest: the chrome folding or unfolding mid-morph must not move
+                // the anchor the container is growing from.
+                if (PlayerSheet.morph.current <= 0.001f && PlayerSheet.morph.held == null) {
+                    PlayerSheet.morph.miniBounds =
+                        PlayerMorphGeometry.RectPx(b.left, b.top, b.width, b.height)
+                }
             }
             .graphicsLayer { alpha = PlayerMorphGeometry.miniAlpha(PlayerSheet.morph.current) }
             .miniPlayerGestures(dragX, swipeScope, com.music.spotui.ui.look.rememberReduceMotion())

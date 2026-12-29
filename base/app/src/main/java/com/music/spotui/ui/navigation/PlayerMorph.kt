@@ -60,11 +60,32 @@ object PlayerMorphGeometry {
         else -> 0f
     }
 
-    /** The full player's contents fade in over the first part of the growth. */
-    fun contentAlpha(fraction: Float): Float = ((fraction - 0.06f) / 0.34f).coerceIn(0f, 1f)
+    /**
+     * The full player's contents fade in late: the container is anchored at the capsule and
+     * reveals the player as it grows, so the contents must not be fully there while the
+     * container's top edge is still in the lower half of the window — that read as the player
+     * appearing in the middle of the screen instead of growing out of the capsule.
+     */
+    fun contentAlpha(fraction: Float): Float = ((fraction - 0.28f) / 0.52f).coerceIn(0f, 1f)
 
-    /** The capsule's contents hand over to the player's early, while the container is still small. */
-    fun miniAlpha(fraction: Float): Float = 1f - (fraction / 0.22f).coerceIn(0f, 1f)
+    /** The capsule's contents stay while the container is still capsule-shaped, then hand over. */
+    fun miniAlpha(fraction: Float): Float = 1f - ((fraction - 0.12f) / 0.30f).coerceIn(0f, 1f)
+
+    /**
+     * The growing container's own fill. Without it the morph was invisible until the player's
+     * contents faded in mid-window; with it the capsule visibly grows from where it sits,
+     * taking over as the capsule's glass contents fade.
+     */
+    fun surfaceAlpha(fraction: Float): Float = ((fraction - 0.04f) / 0.26f).coerceIn(0f, 1f)
+
+    /**
+     * Where the window-sized player content's top sits in the window at [fraction]: anchored
+     * to the capsule's bottom edge at 0 (the controls end where the capsule ends, the cover
+     * still clipped above), settling to the window top at 1. The content rises with the
+     * container instead of being revealed in place.
+     */
+    fun contentTopPx(mini: RectPx, windowHeight: Float, fraction: Float): Float =
+        lerp(mini.top + mini.height - windowHeight, 0f, fraction.coerceIn(0f, 1f))
 
     /** The page behind dims a little as the player takes over, and no more than that. */
     fun scrimAlpha(fraction: Float): Float = 0.28f * fraction.coerceIn(0f, 1f)
@@ -76,7 +97,7 @@ object PlayerMorphGeometry {
 /** The morph's settle spring: the sheet's soft, critically damped landing, on the fraction. */
 fun playerMorphSpec(reduceMotion: Boolean): AnimationSpec<Float> =
     if (reduceMotion) snap()
-    else spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 195f, visibilityThreshold = 0.001f)
+    else spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 150f, visibilityThreshold = 0.001f)
 
 /**
  * The shared morph state, owned by [PlayerSheet]: the animated fraction, the finger's hold on

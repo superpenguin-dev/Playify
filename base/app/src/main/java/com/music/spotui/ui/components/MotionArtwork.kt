@@ -30,7 +30,10 @@ import com.music.spotui.di.SongPlayer
 internal fun rememberAppleMotionArtwork(artist: String, album: String): MotionArtwork? {
     val reduceMotion = com.music.spotui.ui.look.rememberReduceMotion()
     val energy by app.myspoti.power.EnergySettings.state.collectAsStateWithLifecycle()
-    val enabled = com.music.spotui.data.preferences.CoverAnimationPref.on &&
+    // Screenshot tests draw with made-up data and no network; a real lookup there composed
+    // the video view and crashed the capture in TextureView.draw.
+    val inScreenshotTest = android.os.Build.FINGERPRINT == "robolectric"
+    val enabled = com.music.spotui.data.preferences.CoverAnimationPref.on && !inScreenshotTest &&
         !reduceMotion && !energy.policy.lowPower && !com.music.spotui.data.DataSaver.active
     var artwork by remember(artist, album) { mutableStateOf<MotionArtwork?>(null) }
     LaunchedEffect(artist, album, enabled) {

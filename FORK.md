@@ -18,6 +18,7 @@ Modifications in this fork:
 
 - Apple Music motion artwork: the player shows the album's real animated cover (tall variant in full screen) via Apple's unofficial web-player catalog endpoint (`editorialVideo`), cached per album with a still-cover fallback when an album has none; the old cover zoom was removed.
 
-- Mini player morph: the capsule itself expands into the full player (one expansion fraction drives the container rectangle, corner radius, content crossfade and page dimming), draggable up from the capsule and back down from the player with a spring snap; horizontal swipe still changes track.
+- Mini player morph: the capsule itself expands into the full player (one expansion fraction drives the container rectangle, corner radius, content crossfade and page dimming), draggable up from the capsule and back down from the player with a spring snap; horizontal swipe still changes track. The growing container carries its own fill and the player content is anchored to the capsule's bottom edge, so the morph visibly starts at the capsule instead of fading in mid-screen; the capsule anchor is frozen while the morph runs.
+- Apple motion artwork matching: albums are resolved through the web player's catalog search (the iTunes search misses many albums) with several ranked editions tried until one carries `editorialVideo`; failed lookups are no longer cached as "no motion artwork", and turning Spotify Canvas off now also stops it in the Immersive player, so it cannot hide the animated cover.
 
 Upstream license (GPL-3.0) and credits are kept unchanged.

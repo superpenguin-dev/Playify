@@ -1070,7 +1070,7 @@ private fun rememberImmersiveCanvas(state: ImmersivePlayerState): String? {
     val context = LocalContext.current
     val vm: com.music.spotui.ui.viewmodel.PlayerViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val energy by app.myspoti.power.EnergySettings.state.collectAsStateWithLifecycle()
-    val allowed = energy.policy.allowCanvas && !com.music.spotui.data.DataSaver.active &&
+    val allowed = energy.policy.allowCanvas && com.music.spotui.data.preferences.ArtworkLoopPref.on && !com.music.spotui.data.DataSaver.active &&
         !(com.music.spotui.data.DataSaver.metered && com.music.spotui.data.preferences.isCanvasWifiOnly(context))
     val trackId = state.trackId
     LaunchedEffect(trackId, allowed, state.buffering) {

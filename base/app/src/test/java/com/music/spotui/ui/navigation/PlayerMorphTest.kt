@@ -56,4 +56,27 @@ class PlayerMorphTest {
         assertEquals(0f, PlayerMorphGeometry.scrimAlpha(0f), 0.001f)
         assertEquals(0.28f, PlayerMorphGeometry.scrimAlpha(1f), 0.001f)
     }
+
+    @Test fun morphStartsAtTheCapsuleNotTheMiddle() {
+        // At rest the container is exactly the capsule, low in the window — not centred.
+        val atRest = PlayerMorphGeometry.rect(mini, 1080f, 2400f, 0f)
+        assertEquals(2100f, atRest.top, 0.001f)
+        assertEquals(2268f, atRest.top + atRest.height, 0.001f)
+        // The container fill is there early, so the growth is visible from the capsule;
+        // the player's contents only arrive once the container covers most of the window.
+        assertEquals(0f, PlayerMorphGeometry.surfaceAlpha(0f), 0.001f)
+        assertEquals(1f, PlayerMorphGeometry.surfaceAlpha(0.3f), 0.001f)
+        assertEquals(0f, PlayerMorphGeometry.contentAlpha(0.28f), 0.001f)
+        assertEquals(1f, PlayerMorphGeometry.contentAlpha(0.8f), 0.001f)
+        // The capsule's contents stay while it is still capsule-shaped.
+        assertEquals(1f, PlayerMorphGeometry.miniAlpha(0.12f), 0.001f)
+    }
+
+    @Test fun contentIsAnchoredToTheCapsuleBottom() {
+        // Fraction 0: the window-sized content ends where the capsule ends.
+        assertEquals(2268f - 2400f, PlayerMorphGeometry.contentTopPx(mini, 2400f, 0f), 0.001f)
+        assertEquals(0f, PlayerMorphGeometry.contentTopPx(mini, 2400f, 1f), 0.001f)
+        val half = PlayerMorphGeometry.contentTopPx(mini, 2400f, 0.5f)
+        assertEquals((2268f - 2400f) / 2f, half, 0.001f)
+    }
 }

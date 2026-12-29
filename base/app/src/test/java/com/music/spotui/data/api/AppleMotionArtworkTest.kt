@@ -57,6 +57,70 @@ class AppleMotionArtworkTest {
         assertNull(pickWebPlayToken("no tokens here", nowSec = 2_000L))
     }
 
+    @Test fun thrillerRanksOriginalBeforeAnniversaryEditions() {
+        // The live iTunes order for "Michael Jackson Thriller": the original carries the
+        // motion artwork, and the anniversary editions stay as fallbacks behind it.
+        val candidates = listOf(
+            AppleAlbumCandidate(269572838L, "Michael Jackson", "Thriller"),
+            AppleAlbumCandidate(1641780996L, "Michael Jackson", "Thriller 40"),
+            AppleAlbumCandidate(273048762L, "Michael Jackson", "Thriller (25th Anniversary) [Deluxe Edition]"),
+            AppleAlbumCandidate(559334659L, "Michael Jackson", "Bad"),
+        )
+        assertEquals(
+            listOf(269572838L, 273048762L, 1641780996L),
+            rankAppleCandidates(candidates, "Michael Jackson", "Thriller").map { it.id },
+        )
+    }
+
+    @Test fun shortArtistNamesAndSinglesMatch() {
+        // Two-letter artists used to match nothing; "- Single" used to break the album name.
+        assertEquals(
+            1664119641L,
+            pickAppleAlbumId(
+                listOf(AppleAlbumCandidate(1664119641L, "U2", "Songs of Surrender")),
+                "U2", "Songs of Surrender",
+            ),
+        )
+        assertEquals(
+            1670412644L,
+            pickAppleAlbumId(listOf(AppleAlbumCandidate(1670412644L, "NF", "HOPE")), "NF", "HOPE"),
+        )
+        assertEquals(
+            1489975831L,
+            pickAppleAlbumId(
+                listOf(AppleAlbumCandidate(1489975831L, "Dua Lipa", "Future Nostalgia - Single")),
+                "Dua Lipa", "Future Nostalgia",
+            ),
+        )
+    }
+
+    @Test fun commaAndAmpersandArtistsMatch() {
+        assertEquals(
+            1789446415L,
+            pickAppleAlbumId(
+                listOf(AppleAlbumCandidate(1789446415L, "Tyler, The Creator", "CHROMAKOPIA")),
+                "Tyler, The Creator", "Chromakopia",
+            ),
+        )
+        assertEquals(
+            1L,
+            pickAppleAlbumId(
+                listOf(AppleAlbumCandidate(1L, "Elton John & Dua Lipa", "Cold Heart (PNAU Remix) - Single")),
+                "Dua Lipa", "Cold Heart (PNAU Remix)",
+            ),
+        )
+    }
+
+    @Test fun parsesCatalogSearchCandidates() {
+        val body = """{"results":{"albums":{"data":[
+            {"id":"1739079974","attributes":{"artistName":"Charli xcx","name":"BRAT"}},
+            {"id":"x","attributes":{"artistName":"No","name":"Id"}}]}}}"""
+        val candidates = parseCatalogCandidates(body)
+        assertEquals(1, candidates.size)
+        assertEquals(1739079974L, candidates[0].id)
+        assertEquals("BRAT", candidates[0].album)
+    }
+
     @Test fun parsesSearchCandidates() {
         val body = """{"results":[
             {"collectionId":1736268215,"artistName":"Taylor Swift","collectionName":"THE TORTURED POETS DEPARTMENT"},
