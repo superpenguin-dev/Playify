@@ -6,6 +6,7 @@
 package com.music.spotui.ui.immersive.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +70,7 @@ internal fun ImmersiveChip(
             .clip(shape)
             // Glass when idle (a translucent fill with a hairline edge), inverted when picked.
             .background(if (selected) Immersive.Text else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f))
-            .androidx.compose.foundation.border(
+            .border(
                 1.dp,
                 if (selected) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f),
                 shape,
