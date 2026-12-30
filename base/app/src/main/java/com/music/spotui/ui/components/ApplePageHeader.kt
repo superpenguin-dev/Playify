@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
@@ -126,9 +127,12 @@ internal fun ApplePageHeader(
                         failure = com.bumptech.glide.integration.compose.placeholder(R.drawable.placeholder),
                         modifier = Modifier.fillMaxSize(),
                     )
-                    if (motionUrl != null) MotionArtworkVideo(
-                        motionUrl, playing = motionPlaying,
-                        modifier = Modifier.fillMaxSize(), fallbackUrl = motion?.url(tall = false),
+                    // The square variant fits the square card exactly; the tall
+                    // one would crop the motif top and bottom.
+                    val cardMotion = motion?.url(tall = false) ?: motionUrl
+                    if (cardMotion != null) MotionArtworkVideo(
+                        cardMotion, playing = motionPlaying,
+                        modifier = Modifier.fillMaxSize(), fallbackUrl = motionUrl,
                     )
                 }
             }
@@ -136,18 +140,28 @@ internal fun ApplePageHeader(
             // Full-bleed: the cover (or its motion artwork) fills the top of the
             // screen and fades into the page colour the title sits on.
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val coverHeight = minOf(maxWidth * 1.22f, 620.dp)
-                Box(Modifier.fillMaxWidth().height(coverHeight)) {
+                val headerWidth = maxWidth
+                val coverHeight = minOf(headerWidth * 1.22f, 620.dp)
+                // Clipped: the video is taller than the header (3:4 against
+                // 1.22) and its surface used to spill a strip of artwork over
+                // the buttons below. Cover and video anchor at the top, as on
+                // Apple Music, so the motif is not centre-cropped and the
+                // switch from still to motion does not jump.
+                Box(Modifier.fillMaxWidth().height(coverHeight).clip(RectangleShape)) {
                     GlideImage(
                         model = p.coverUri,
                         contentDescription = "",
                         contentScale = ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
                         failure = com.bumptech.glide.integration.compose.placeholder(R.drawable.placeholder),
                         modifier = Modifier.fillMaxSize(),
                     )
                     if (motionUrl != null) MotionArtworkVideo(
                         motionUrl, playing = motionPlaying,
-                        modifier = Modifier.fillMaxSize(), fallbackUrl = motion?.url(tall = false),
+                        // At its own 3:4 from the top; the header clips the rest.
+                        modifier = Modifier.align(Alignment.TopCenter)
+                            .fillMaxWidth().height(headerWidth * 4f / 3f),
+                        fallbackUrl = motion?.url(tall = false),
                     )
                     // A shade under the status bar and the back button, then the
                     // long fade into the page colour.
@@ -156,7 +170,9 @@ internal fun ApplePageHeader(
                             Brush.verticalGradient(
                                 0f to Color.Black.copy(alpha = 0.28f),
                                 0.18f to Color.Transparent,
-                                0.52f to Color.Transparent,
+                                0.45f to Color.Transparent,
+                                0.78f to pageBg.copy(alpha = 0.88f),
+                                0.92f to pageBg,
                                 1f to pageBg,
                             ),
                         ),
