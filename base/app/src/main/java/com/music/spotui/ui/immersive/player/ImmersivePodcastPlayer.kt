@@ -481,7 +481,7 @@ private fun TransportButton(icon: ImageVector, contentDescription: String, size:
  */
 @Composable
 private fun SpeedChip(label: String, onClick: () -> Unit) {
-    val changed = SongPlayer.speed.value != 1f
+    val changed = SongPlayer.speed.value != 1.0
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier

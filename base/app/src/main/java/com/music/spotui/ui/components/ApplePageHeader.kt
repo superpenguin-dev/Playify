@@ -104,10 +104,10 @@ internal fun ApplePageHeader(
     onOwnerClick: () -> Unit,
     /** The owner line (collaborative faces and the like); null: the plain owner name. */
     ownerLine: (@Composable (Color) -> Unit)? = null,
-    /** The page's other actions (download, share, smart shuffle, move), as glass circles. */
-    extraActions: @Composable RowScope.() -> Unit = {},
     /** False on a single episode's page, where there is nothing to shuffle. */
     showShuffle: Boolean = true,
+    /** The page's other actions (download, share, smart shuffle, move), as glass circles. */
+    extraActions: @Composable RowScope.() -> Unit = {},
 ) {
     val pageBg = applePageBackground(tint)
     val headerBg = pageBg
