@@ -144,7 +144,7 @@ internal fun TabBarContent(
     val glassSurface: @Composable () -> Modifier = {
         Modifier
             .immersiveGlassSurface(pillShape, liquid = false)
-            .background(Color(0xFF1C1C22).copy(alpha = 0.97f), pillShape)
+            .background(if (Immersive.Light) Color(0xFFF2F2F7).copy(alpha = 0.97f) else Color(0xFF1C1C22).copy(alpha = 0.97f), pillShape)
     }
 
     Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
@@ -154,7 +154,7 @@ internal fun TabBarContent(
             tabBarContentModifier = glassSurface,
             colors = FloatingTabBarDefaults.colors(
                 backgroundColor = Color.Transparent,
-                indicatorColor = Color.White.copy(alpha = 0.12f),
+                indicatorColor = Immersive.Text.copy(alpha = 0.10f),
             ),
             sizes = FloatingTabBarDefaults.sizes(
                 tabBarContentPadding = PaddingValues(PILL_INSET),

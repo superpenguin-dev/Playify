@@ -88,3 +88,42 @@ object LyricsOfflinePref {
         prefs(c).edit().putBoolean(KEY, value).apply()
     }
 }
+
+/**
+ * Light or dark for the Immersive look (Settings > Display > Appearance). Dark is the
+ * default, as the app has always been; Light follows Apple Music's light pages, and
+ * System follows the phone. Compose state, so every screen redraws when it changes.
+ */
+object AppearanceModePref {
+    private const val KEY = "appearance_mode"
+
+    enum class Mode { DARK, LIGHT, SYSTEM }
+
+    var mode by mutableStateOf(
+        runCatching { Mode.valueOf(prefs(com.music.spotui.di.Graph.app).getString(KEY, Mode.DARK.name) ?: Mode.DARK.name) }
+            .getOrDefault(Mode.DARK)
+    )
+        private set
+
+    /** True while the light pages show. */
+    val light: Boolean
+        get() = when (mode) {
+            Mode.LIGHT -> true
+            Mode.DARK -> false
+            Mode.SYSTEM -> {
+                val uiMode = com.music.spotui.di.Graph.app.resources.configuration.uiMode
+                (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) !=
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+            }
+        }
+
+    fun set(c: Context, value: Mode) {
+        mode = value
+        prefs(c).edit().putString(KEY, value.name).apply()
+    }
+
+    /** Dark -> Light -> System -> Dark, for the settings row. */
+    fun cycle(c: Context) {
+        set(c, when (mode) { Mode.DARK -> Mode.LIGHT; Mode.LIGHT -> Mode.SYSTEM; Mode.SYSTEM -> Mode.DARK })
+    }
+}

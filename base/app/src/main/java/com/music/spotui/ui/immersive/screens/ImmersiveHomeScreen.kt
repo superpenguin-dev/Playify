@@ -200,14 +200,6 @@ fun ImmersiveHomeScreen(navController: NavController) {
                             Box(arrivingRow()) { ImmersiveYtmShortcuts(navController, section, playingContext, onMenu, seeAll(section)) }
                         }
                     }
-                    shortcuts?.let { tiles ->
-                        item(key = "home:shortcuts") {
-                            // The feed fades in over its placeholder (see immersiveFeedSkeleton).
-                            Box(arrivingRow()) {
-                                ShortcutGrid(navController, tiles, playingContext, onMenu = onMenu)
-                            }
-                        }
-                    }
                     carousels.forEachIndexed { index, section ->
                         item(key = "home:section:$index:${section.title}") {
                             // The lead carousel gets the big cards, unless it is a row of artists.
@@ -217,6 +209,16 @@ fun ImmersiveHomeScreen(navController: NavController) {
                                 else if (hero) HeroSection(navController, section, playingContext, onMenu, seeAll(section))
                                 else ShelfSection(navController, section, playingContext, onMenu, seeAll(section))
                             }
+                        }
+                        if (index == 0) shortcuts?.let { tiles ->
+                            item(key = "home:shortcuts") {
+                                Box(arrivingRow()) { ShortcutGrid(navController, tiles, playingContext, onMenu = onMenu) }
+                            }
+                        }
+                    }
+                    if (carousels.isEmpty()) shortcuts?.let { tiles ->
+                        item(key = "home:shortcuts") {
+                            Box(arrivingRow()) { ShortcutGrid(navController, tiles, playingContext, onMenu = onMenu) }
                         }
                     }
                     if (loadingMore) item(key = "home:more-loading") {
@@ -346,9 +348,8 @@ private fun HeroSection(navController: NavController, section: HomeSection, play
                     val item = section.items[i]
                     // One lambda per card, so the press hint's pointer input is not restarted by a recomposition.
                     val hint = remember(item) { { prefetchHomeItem(item) } }
-                    // Apple-sized: square artwork with the title and show/artist below it,
-                    // not a near-full-width poster with the caption over the cover.
-                    ImmersiveShelfCard(
+                    // Top Picks: big cards with the title on the artwork, as Apple has them.
+                    com.music.spotui.ui.immersive.components.ImmersiveLargeAlbumCard(
                         title = item.name,
                         subtitle = item.cardSubtitle(),
                         imageUrl = item.imageUrl,
@@ -356,9 +357,6 @@ private fun HeroSection(navController: NavController, section: HomeSection, play
                         onLongClick = { onMenu(item) },
                         modifier = Modifier.width(cardWidth).pressHint(hint),
                         playing = item.isPlayingIn(playingContext.value),
-                        badge = if (item is HomeItem.Show && !item.isEpisode) ({
-                            com.music.spotui.ui.components.NewEpisodeDot(item.id, Immersive.Accent, Modifier.align(Alignment.TopEnd).padding(8.dp))
-                        }) else null,
                     )
                 }
             }

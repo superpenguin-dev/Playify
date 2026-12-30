@@ -12,4 +12,9 @@
     <string name="immersive_detail_remove_local">Remove from this playlist</string>
     <string name="immersive_detail_follow">Follow</string>
     <string name="immersive_detail_unfollow">Unfollow</string>
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_detail">Dark is the default; Light follows Apple Music's light pages</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_system">System</string>
 </resources>

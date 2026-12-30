@@ -1183,6 +1183,20 @@ private fun DisplayPage(open: (SettingsPage) -> Unit, back: () -> Unit) {
             }
             row { AccentRow(com.music.spotui.data.preferences.Look.IMMERSIVE) }
             row {
+                val appearance = com.music.spotui.data.preferences.AppearanceModePref.mode
+                ImmersiveGroupRow(
+                    stringResource(R.string.appearance_title),
+                    detail = stringResource(R.string.appearance_detail),
+                    value = stringResource(when (appearance) {
+                        com.music.spotui.data.preferences.AppearanceModePref.Mode.DARK -> R.string.appearance_dark
+                        com.music.spotui.data.preferences.AppearanceModePref.Mode.LIGHT -> R.string.appearance_light
+                        com.music.spotui.data.preferences.AppearanceModePref.Mode.SYSTEM -> R.string.appearance_system
+                    }),
+                    chevron = true,
+                    onClick = { com.music.spotui.data.preferences.AppearanceModePref.cycle(ctx) },
+                )
+            }
+            row {
                 ImmersiveGroupRow(
                     stringResource(R.string.wallpaper_title),
                     detail = stringResource(R.string.wallpaper_detail),

@@ -69,10 +69,10 @@ internal fun ImmersiveChip(
         modifier = Modifier
             .clip(shape)
             // Glass when idle (a translucent fill with a hairline edge), inverted when picked.
-            .background(if (selected) Immersive.Text else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f))
+            .background(if (selected) Immersive.Text else Immersive.Text.copy(alpha = 0.08f))
             .border(
                 1.dp,
-                if (selected) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f),
+                if (selected) androidx.compose.ui.graphics.Color.Transparent else Immersive.Text.copy(alpha = 0.08f),
                 shape,
             )
             // Only a pill that is not already selected has anything to report: re-tapping the
@@ -117,7 +117,7 @@ internal fun ImmersiveHomeFacets(facet: String, labels: Map<String, String>, pod
         }
         // Back to everything.
         Box(
-            Modifier.clip(ChipShape).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f))
+            Modifier.clip(ChipShape).background(Immersive.Text.copy(alpha = 0.08f))
                 .clickable(role = Role.Button) { select("") }
                 .padding(horizontal = 10.dp, vertical = 7.dp),
         ) {

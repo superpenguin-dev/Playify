@@ -11,4 +11,9 @@
     <string name="immersive_detail_remove_local">Aus dieser Playlist entfernen</string>
     <string name="immersive_detail_follow">Folgen</string>
     <string name="immersive_detail_unfollow">Entfolgen</string>
+    <string name="appearance_title">Erscheinungsbild</string>
+    <string name="appearance_detail">Dunkel ist Standard; Hell wie Apple Music</string>
+    <string name="appearance_dark">Dunkel</string>
+    <string name="appearance_light">Hell</string>
+    <string name="appearance_system">System</string>
 </resources>
