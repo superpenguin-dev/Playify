@@ -114,7 +114,9 @@ internal fun ApplePageHeader(
     val fg = if (light) Color(0xFF111111) else Color.White
     val fgMuted = fg.copy(alpha = 0.65f)
     val motion = if (p.type == "album") rememberAppleMotionArtwork(p.ownerName, p.name) else null
-    val motionUrl = motion?.url(tall = true)
+    // Not composed while the header is covered or scrolled away: its player
+    // would hold a hardware decoder the player's Canvas then cannot get.
+    val motionUrl = motion?.url(tall = true)?.takeIf { motionPlaying }
 
     Column(Modifier.fillMaxWidth().background(headerBg)) {
         if (light) {
@@ -134,7 +136,7 @@ internal fun ApplePageHeader(
                     )
                     // The square variant fits the square card exactly; the tall
                     // one would crop the motif top and bottom.
-                    val cardMotion = motion?.url(tall = false) ?: motionUrl
+                    val cardMotion = (motion?.url(tall = false) ?: motionUrl)?.takeIf { motionPlaying }
                     if (cardMotion != null) MotionArtworkVideo(
                         cardMotion, playing = motionPlaying,
                         modifier = Modifier.fillMaxSize(), fallbackUrl = motionUrl,

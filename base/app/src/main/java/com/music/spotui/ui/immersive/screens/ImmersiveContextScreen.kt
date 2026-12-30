@@ -546,7 +546,7 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
                     moving = moving.takeIf { canMove },
                     onMove = { moving = !moving },
                     // The header's motion artwork pauses once it has scrolled away.
-                    motionPlaying = listState.firstVisibleItemIndex == 0,
+                    motionPlaying = listState.firstVisibleItemIndex == 0 && !com.music.spotui.ui.navigation.PlayerSheet.open.value,
                 )
             }
             if (p.type == "liked" && p.complete && all.isNotEmpty()) item(key = "liked-genres") {

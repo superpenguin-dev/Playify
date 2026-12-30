@@ -438,9 +438,27 @@ object PlayerLyricsPreviewLinesPref {
 object ArtworkLoopPref {
     private const val KEY = "artwork_loop"
     // Canvas is on by default; a user's explicit off choice remains respected.
-    var on by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, true))
+    // There are two Canvas switches in Settings (this one and the energy
+    // settings' "Canvas"); they are one setting, kept in sync both ways, or
+    // turning Canvas on in one place left it off in the other and no clip
+    // ever played. The energy switch was the one that used to govern the
+    // player, so an existing value there wins at startup.
+    var on by androidx.compose.runtime.mutableStateOf(
+        com.music.spotui.di.Graph.app.getSharedPreferences("energy_settings", Context.MODE_PRIVATE)
+            .let { energy ->
+                if (energy.contains("canvas")) energy.getBoolean("canvas", true)
+                else prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, true)
+            },
+    )
         private set
     fun set(c: Context, value: Boolean) {
+        on = value
+        prefs(c).edit().putBoolean(KEY, value).apply()
+        app.myspoti.power.EnergySettings.setCanvasEnabled(value)
+    }
+    /** The energy settings' Canvas switch moved: follow it without writing back. */
+    internal fun syncFromEnergy(c: Context, value: Boolean) {
+        if (on == value) return
         on = value
         prefs(c).edit().putBoolean(KEY, value).apply()
     }

@@ -11,6 +11,7 @@ object CanvasPlayer {
     private var exo: androidx.media3.exoplayer.ExoPlayer? = null
     private var url: String? = null
     private var framed: String? = null
+    private var errorRetried: String? = null
     private val firstFrame = mutableListOf<() -> Unit>()
 
     /**
@@ -79,6 +80,15 @@ object CanvasPlayer {
                         override fun onRenderedFirstFrame() {
                             framed = this@CanvasPlayer.url
                             firstFrame.toList().forEach { it() }
+                        }
+                        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                            // A decoder or stream error used to leave the cover up for
+                            // good: one retry per clip, then the still cover stays.
+                            val clip = this@CanvasPlayer.url ?: return
+                            if (errorRetried == clip) return
+                            errorRetried = clip
+                            framed = null
+                            prepare()
                         }
                     })
                 }.also { exo = it }

@@ -65,7 +65,11 @@ object EnergySettings {
 
     fun setBlackBackground(enabled: Boolean) = updatePref("black_background", enabled, default = false)
 
-    fun setCanvasEnabled(enabled: Boolean) = updatePref("canvas", enabled, default = true)
+    fun setCanvasEnabled(enabled: Boolean) {
+        updatePref("canvas", enabled, default = true)
+        // One Canvas setting, two switches in Settings: keep the other in sync.
+        app?.let { com.music.spotui.data.preferences.ArtworkLoopPref.syncFromEnergy(it, enabled) }
+    }
 
     private fun updatePref(key: String, enabled: Boolean, default: Boolean) {
         val prefs = preferences ?: return
