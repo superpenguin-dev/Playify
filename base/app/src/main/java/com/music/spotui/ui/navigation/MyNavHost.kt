@@ -84,6 +84,9 @@ fun MyNavHost(
                 entry.arguments?.getString("id").orEmpty(), entry.arguments?.getString("params"),
                 entry.arguments?.getString("title").orEmpty())
         }
+        page(Routes.Discover.route){
+            com.music.spotui.ui.immersive.screens.ImmersiveDiscoverScreen(navHostController)
+        }
         page(Routes.Search.route){
             if (isImmersive()) com.music.spotui.ui.immersive.screens.ImmersiveSearchScreen(navHostController) else SearchScreen(navHostController)
         }
@@ -302,7 +305,7 @@ fun MyNavHost(
     }
 }
 
-private val tabRoutes = setOf(Routes.Home.route, Routes.Search.route, Routes.Library.route)
+private val tabRoutes = setOf(Routes.Home.route, Routes.Discover.route, Routes.Search.route, Routes.Library.route)
 // Full-height sheets over the current page (the official player / queue).
 private val sheetRoutes = setOf(Routes.Player.route, Routes.Queue.route)
 
@@ -441,7 +444,7 @@ private val WallpaperCoverSpec = tween<Float>(180)
 
 /** Pages that use a large window's whole width (grids, the tabs' own pages, the player). */
 private val FullWidthRoutes = setOf(
-    Routes.Home.route, Routes.Search.route, Routes.Library.route, Routes.Player.route, Routes.Queue.route,
+    Routes.Home.route, Routes.Discover.route, Routes.Search.route, Routes.Library.route, Routes.Player.route, Routes.Queue.route,
     Routes.Category.route, Routes.NewReleases.route,
 )
 

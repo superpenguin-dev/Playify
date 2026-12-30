@@ -374,7 +374,7 @@ private fun HeroSection(navController: NavController, section: HomeSection, play
 
 /** A titled row of square cards (round for artists). */
 @Composable
-private fun ShelfSection(navController: NavController, section: HomeSection, playingContext: State<String>, onMenu: (HomeItem) -> Unit, onSeeAll: (() -> Unit)?) {
+internal fun ShelfSection(navController: NavController, section: HomeSection, playingContext: State<String>, onMenu: (HomeItem) -> Unit, onSeeAll: (() -> Unit)?) {
     val keys = remember(section.items) { homeItemKeys(section.items) }
     ImmersiveShelf(title = section.title, onSeeAll = onSeeAll, subtitle = section.subtitle) {
         items(section.items.size, key = { keys[it] }) { i ->

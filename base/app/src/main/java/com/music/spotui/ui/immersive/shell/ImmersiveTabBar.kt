@@ -122,12 +122,12 @@ internal fun rememberTabNavigation(navController: NavController): TabNavigation 
 }
 
 // Friend activity is not a tab any more: it opens from Home's header, as in Spotify.
-private val TabRoutes = listOf(Routes.Home.route, Routes.Search.route, Routes.Library.route)
+private val TabRoutes = listOf(Routes.Home.route, Routes.Discover.route, Routes.Search.route, Routes.Library.route)
 
 /** The tabs the bar shows. */
-internal val TabItems = listOf(Routes.Home, Routes.Library, Routes.Search)
+internal val TabItems = listOf(Routes.Home, Routes.Discover, Routes.Library, Routes.Search)
 
-/** The tab bar itself: one glass pill holding Home, Library and Search. */
+/** The tab bar itself: one glass pill holding Home, Discover, Library and Search. */
 @Composable
 internal fun TabBarContent(
     selectedTab: String,
