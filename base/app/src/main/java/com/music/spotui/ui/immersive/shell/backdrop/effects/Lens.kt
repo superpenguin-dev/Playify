@@ -30,6 +30,7 @@ fun BackdropEffectScope.lens(
     @FloatRange(from = 0.0) refractionAmount: Float,
     depthEffect: Boolean = false,
     chromaticAberration: Boolean = false,
+    chromaticAberrationStrength: Float = 1f,
     brightness: Float = 0f,
     saturation: Float = 1f,
     blurRadius: Float = 0f,
@@ -74,7 +75,7 @@ fun BackdropEffectScope.lens(
         setFloatUniform("blurRadius", if (blurRadius.isFinite() && blurRadius > 0f) blurRadius else 0f)
         if (chromaticAberration) {
             val area = halfW * halfH
-            setFloatUniform("dispersionScale", if (area > 0f) 1f / area else 0f)
+            setFloatUniform("dispersionScale", if (area > 0f) chromaticAberrationStrength / area else 0f)
         }
     }
     effect(RuntimeShaderEffect(shader, "content"))

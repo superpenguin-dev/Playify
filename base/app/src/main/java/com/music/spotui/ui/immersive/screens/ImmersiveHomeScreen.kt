@@ -146,12 +146,15 @@ fun ImmersiveHomeScreen(navController: NavController) {
         }
     }
     val podcastTitle = stringResource(R.string.ad_category_title_podcasts)
-    val sections = remember(feed, hideDj, podcastsShown, audiobooksShown, facet, podcastTitle) {
+    val recentTitle = stringResource(R.string.aa_recent)
+    val topSongsTitle = stringResource(R.string.recap_top_tracks)
+    val topAlbumsTitle = stringResource(R.string.recap_top_albums)
+    val sections = remember(feed, hideDj, podcastsShown, audiobooksShown, facet, podcastTitle, recentTitle, topSongsTitle, topAlbumsTitle) {
         val all = feed?.sections.orEmpty().withoutPodcastShows()
         val cleaned = if (hideDj && feed?.provider == "spotify") all.withoutDj() else all
         // "All" is music first: one podcast row, big lead cards only playlists/albums.
         // The Music/Podcasts/Audiobooks chips keep their own feeds untouched.
-        if (facet.isEmpty() && feed?.provider == "spotify") cleaned.musicFirstHome(podcastTitle) else cleaned
+        if (facet.isEmpty() && feed?.provider == "spotify") cleaned.musicFirstHome(podcastTitle, recentTitle, topSongsTitle, topAlbumsTitle) else cleaned
     }
     // Only the untitled section the web home starts with is a shortcut grid; a titled lead
     // section is a carousel like any other. For YouTube Music, keep the lead titled shelf
@@ -208,7 +211,7 @@ fun ImmersiveHomeScreen(navController: NavController) {
                     carousels.forEachIndexed { index, section ->
                         item(key = "home:section:$index:${section.title}") {
                             // The lead carousel gets the big cards, unless it is a row of artists.
-                            val hero = index == 0 && section.items.none { it is HomeItem.Artist }
+                            val hero = index == 0 && section.items.all { it is HomeItem.Album || it is HomeItem.Playlist }
                             Box(arrivingRow()) {
                                 if (feed.provider == "ytmusic") ImmersiveYtmListSection(navController, section, playingContext, onMenu, seeAll(section))
                                 else if (hero) HeroSection(navController, section, playingContext, onMenu, seeAll(section))
