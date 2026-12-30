@@ -117,7 +117,6 @@ import com.music.spotui.ui.immersive.Immersive
 import com.music.spotui.ui.immersive.components.ImmersiveButton
 import com.music.spotui.ui.immersive.components.ImmersiveCircleButton
 import com.music.spotui.ui.immersive.components.ImmersiveCover
-import com.music.spotui.ui.immersive.components.ImmersiveExplicitBadge
 import com.music.spotui.ui.immersive.components.ImmersiveListRow
 import com.music.spotui.ui.immersive.components.ImmersiveMessageState
 import com.music.spotui.ui.immersive.components.ImmersiveRowDividerInset
@@ -508,7 +507,11 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(bottom = Immersive.BottomChrome),
-            modifier = Modifier.fillMaxSize().immersiveHazeSource().immersiveChromeScroll(),
+            // Album / playlist: the whole page sits on the cover's colour, as on
+            // Apple Music's redesigned pages; Liked Songs keeps the page colour.
+            modifier = Modifier.fillMaxSize()
+                .then(if (isLiked) Modifier else Modifier.background(com.music.spotui.ui.components.applePageBackground(tint)))
+                .immersiveHazeSource().immersiveChromeScroll(),
         ) {
             item(key = "header") {
                 ContextHeader(
@@ -539,6 +542,8 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
                     onMembers = { showMembers = true },
                     moving = moving.takeIf { canMove },
                     onMove = { moving = !moving },
+                    // The header's motion artwork pauses once it has scrolled away.
+                    motionPlaying = listState.firstVisibleItemIndex == 0,
                 )
             }
             if (p.type == "liked" && p.complete && all.isNotEmpty()) item(key = "liked-genres") {
@@ -657,6 +662,9 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
         ImmersiveTopBar(
             title = p.name,
             listState = listState,
+            // The full-bleed cover carries the title; the bar's own title only
+            // fades in once the cover has mostly scrolled away.
+            collapseDistance = if (isLiked) 40.dp else 440.dp,
             onBack = { navController.navigateUp() },
             actions = if (hasActions) {
                 {
@@ -728,8 +736,70 @@ private fun ContextHeader(
     /** Whether the songs' handles are out; null: the songs cannot be moved here (no "Move" button). */
     moving: Boolean? = null,
     onMove: () -> Unit = {},
+    motionPlaying: Boolean = true,
 ) {
     val context = LocalContext.current
+    // Album / playlist: Apple Music's redesigned page (full-bleed cover fading into
+    // its own colour, centred titles, shuffle / Play pill / save). Liked Songs
+    // keeps the sleeve header below.
+    if (!isLiked) {
+        val onSpotify = !com.music.spotui.data.catalog.CatalogRuntime.isCatalogUri(p.uri)
+        com.music.spotui.ui.components.ApplePageHeader(
+            p = p, tint = tint, motionPlaying = motionPlaying,
+            isThisContext = isThisContext, playing = playing, shuffled = shuffled,
+            saved = saved, canSave = onSpotify,
+            onPlay = onPlay, onShuffle = onShuffle, onToggleSaved = onToggleSaved,
+            onOwnerClick = {
+                if (p.ownerUri.startsWith("spotify:artist:")) navController.navigate(artistRoute(p.ownerName.substringBefore(",").trim(), p.ownerUri.substringAfterLast(":")))
+                else if (com.music.spotui.data.catalog.CatalogRuntime.isCatalogUri(p.ownerUri)) navController.navigate(artistRoute(p.ownerName.substringBefore(",").trim(), p.ownerUri))
+                else if (p.ownerUri.startsWith("spotify:user:")) navController.navigate(profileRoute(p.ownerUri.substringAfterLast(":"), p.ownerName))
+            },
+            ownerLine = if (members.size > 1) { fg ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.immersiveClickable(onClick = onMembers)) {
+                    Box(Modifier.width((24 + 16 * (members.size.coerceAtMost(4) - 1)).dp).height(24.dp)) {
+                        members.take(4).forEachIndexed { n, m ->
+                            Box(Modifier.padding(start = (16 * n).dp).size(24.dp).clip(CircleShape).background(Immersive.Page).padding(1.dp)) {
+                                com.music.spotui.ui.components.ProfileAvatar(m.imageUrl, m.name, 22.dp) } } }
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (members.size <= 2) members.joinToString(", ") { it.name }
+                        else stringResource(R.string.playlist_members_more, members.first().name, members.size - 1),
+                        style = Immersive.Headline.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal, color = fg),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            } else null,
+        ) {
+            if (onSpotify || p.uri.startsWith("ytmusic:")) {
+                val ids = p.tracks.map(com.music.spotui.data.offline.OfflineSongKey::of).filter { it.isNotBlank() }.distinct()
+                val downloadedCount = p.tracks.distinctBy(com.music.spotui.data.offline.OfflineSongKey::of).count { song ->
+                    val id = com.music.spotui.data.offline.OfflineSongKey.of(song)
+                    id.isNotBlank() && (OfflineStore.playbackStatus(song) == OfflineStatus.Done || OfflineStore.status[id] is OfflineStatus.Unavailable)
+                }
+                val busy = ids.any { OfflineStore.status[it] == OfflineStatus.Queued || OfflineStore.status[it] is OfflineStatus.Downloading }
+                val listKept = OfflineCollections.isDownloaded(p.uri)
+                LaunchedEffect(listKept, p.complete, p.tracks.size) { if (listKept && p.complete) OfflineCollections.sync(p) }
+                DownloadCircle(downloadedCount, ids.size, busy, listKept) {
+                    if (listKept) onAskRemoveDownloads() else DownloadAsk.start(context) { q ->
+                        com.music.spotui.di.Haptics.confirm(); OfflineCollections.download(p, q)
+                        Toast.makeText(context, context.getString(R.string.download_notification_downloading), Toast.LENGTH_SHORT).show()
+                    }
+                }
+                if (onSpotify && !genreFiltered && SmartShuffle.canPlay(p.uri)) ImmersiveCircleButton(
+                    icon = Icons.Rounded.AutoAwesome, contentDescription = stringResource(R.string.smart_shuffle_title),
+                    onClick = onToggleSmart, tint = if (smart) Immersive.Accent else Immersive.Text,
+                )
+                if (onSpotify && moving != null) ImmersiveCircleButton(
+                    icon = Icons.Rounded.DragHandle,
+                    contentDescription = stringResource(if (moving) R.string.done else R.string.edit_playlist_items_move_chip),
+                    onClick = onMove, tint = if (moving) Immersive.Accent else Immersive.Text,
+                )
+            }
+            if (onShare != null) ImmersiveCircleButton(
+                icon = Icons.Rounded.Share, contentDescription = stringResource(R.string.context_menu_share),
+                onClick = onShare, tint = Immersive.Text,
+            )
+        }
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -747,19 +817,12 @@ private fun ContextHeader(
             )
         }
         Spacer(Modifier.height(20.dp))
-        val albumLogo = if (p.type == "album") com.music.spotui.ui.components.rememberPageArtwork(
-            app.myspoti.extensions.Artwork.ALBUM_LOGO, p.uri, p.name, p.ownerName) else null
-        com.music.spotui.ui.components.PageArtworkTitle(albumLogo, p.name, Modifier.padding(horizontal = HeaderGutter)) {
-            Text(
-                text = p.name,
-                style = Immersive.LargeTitle.copy(fontSize = 28.sp, lineHeight = 34.sp,
-                    fontFamily = if (p.type == "album") com.music.spotui.data.preferences.HeaderFontPref.family(com.music.spotui.data.preferences.HeaderFontPref.Kind.ALBUM) ?: Immersive.LargeTitle.fontFamily else null),
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = HeaderGutter),
-            )
-        }
+        Text(
+            text = p.name,
+            style = Immersive.LargeTitle.copy(fontSize = 28.sp, lineHeight = 34.sp),
+            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = HeaderGutter),
+        )
         if (p.description.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
             Text(
@@ -771,30 +834,7 @@ private fun ContextHeader(
                 modifier = Modifier.padding(horizontal = HeaderGutter),
             )
         }
-        if (members.size > 1) {
-            // Collaborative: everyone who adds to it, their faces overlapping; a tap lists them.
-            Spacer(Modifier.height(8.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = HeaderGutter).immersiveClickable(onClick = onMembers),
-            ) {
-                Box(Modifier.width((24 + 16 * (members.size.coerceAtMost(4) - 1)).dp).height(24.dp)) {
-                    members.take(4).forEachIndexed { n, m ->
-                        Box(Modifier.padding(start = (16 * n).dp).size(24.dp).clip(CircleShape).background(Immersive.Page).padding(1.dp)) {
-                            com.music.spotui.ui.components.ProfileAvatar(m.imageUrl, m.name, 22.dp)
-                        }
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (members.size <= 2) members.joinToString(", ") { it.name }
-                    else stringResource(R.string.playlist_members_more, members.first().name, members.size - 1),
-                    style = Immersive.Headline.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal, color = Immersive.Accent),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        } else if (p.ownerName.isNotBlank()) {
+        if (p.ownerName.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -826,10 +866,6 @@ private fun ContextHeader(
         if (p.metaLine.isNotBlank() || p.explicit) {
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = HeaderGutter)) {
-                if (p.explicit && p.type == "album") {
-                    ImmersiveExplicitBadge(Immersive.TextSecondary)
-                    Spacer(Modifier.width(6.dp))
-                }
                 Text(
                     text = p.metaLine,
                     style = Immersive.Caption.copy(fontWeight = FontWeight.Medium),
