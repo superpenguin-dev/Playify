@@ -64,7 +64,7 @@ import com.music.spotui.ui.viewmodel.ShowViewModel
 
 /**
  * A show (or audiobook) page in the Immersive look, redesigned like the album
- * pages: the cover full-bleed (or as a card when it is very light) fading into
+ * pages: the cover full-bleed fading into
  * its own colour, centred name and byline, shuffle / Play pill / Follow ("+"),
  * the description, then Episodes (or Chapters) and About as pills, the sort
  * order, and the episodes on the page colour. Same [ShowViewModel] and actions

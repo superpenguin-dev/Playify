@@ -339,7 +339,7 @@ private fun LocalEmpty(title: String, subtitle: String, button: String?, onClick
 // ---------------------------------------------------------------- Episode
 
 /** One podcast episode (or book chapter) of the Immersive look, redesigned like the album
- * pages: the cover full-bleed (or as a card when it is very light) fading into its own colour,
+ * pages: the cover full-bleed fading into its own colour,
  * centred title and show, Play pill and save ("+"), download / share / menu as glass circles,
  * the description on the page colour. The state and actions are the Classic page's
  * [EpisodeViewModel]. */

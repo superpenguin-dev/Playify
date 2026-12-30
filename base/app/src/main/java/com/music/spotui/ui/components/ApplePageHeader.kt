@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -36,12 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -61,9 +58,9 @@ import com.music.spotui.data.entity.ContextPageModel
  * (iOS 26.4): the cover fills the top of the screen edge to edge and fades into a
  * background colour taken from the cover itself, the title, artist and meta line sit
  * centred on that fade, and below them a glass shuffle button, a large Play pill and
- * a glass "+" (save) button. A very light cover does not crop well full-bleed, so it
- * sits as a centred card on a light wash of its own colour instead, with dark text,
- * and the page darkens again under it for the track list.
+ * a glass "+" (save) button. Every cover goes to the edge, light ones included
+ * (Bad, Thriller): a centred card variant made those covers look small next to
+ * the full-bleed ones, so the fade into the page colour carries the contrast.
  *
  * An album's Apple motion artwork (tall variant) plays in the header when the
  * cover-animation setting is on, reusing the player's lookup; [motionPlaying] pauses
@@ -90,9 +87,6 @@ internal fun applePageBackground(tint: Color): Color {
     return out
 }
 
-/** A light cover is shown as a card on a light wash rather than cropped full-bleed. */
-internal fun applePageIsLight(tint: Color): Boolean = tint.luminance() > 0.45f
-
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 internal fun ApplePageHeader(
@@ -116,104 +110,74 @@ internal fun ApplePageHeader(
     showShuffle: Boolean = true,
 ) {
     val pageBg = applePageBackground(tint)
-    val light = applePageIsLight(tint) && p.coverUri.isNotBlank()
-    val headerBg = if (light) lerp(tint, Color.White, 0.55f) else pageBg
-    val fg = if (light) Color(0xFF111111) else Color.White
+    val headerBg = pageBg
+    val fg = Color.White
     val fgMuted = fg.copy(alpha = 0.65f)
+    // A cover with its own uniform light frame (Heroes & Villains) is zoomed
+    // past that frame, so the motif itself reaches the edges instead of
+    // sitting small inside a white border.
+    val context = LocalContext.current
+    var frameInset by remember(p.coverUri) {
+        mutableStateOf(com.music.spotui.di.Palette.cachedBorderInset(p.coverUri) ?: 0f)
+    }
+    LaunchedEffect(p.coverUri) {
+        if (p.coverUri.isNotBlank()) {
+            com.music.spotui.di.Palette().extractBorderInset(context, p.coverUri) { frameInset = it }
+        }
+    }
+    val frameZoom = if (frameInset > 0f) 1f / (1f - 2f * frameInset) else 1f
     val motion = if (p.type == "album") rememberAppleMotionArtwork(p.ownerName, p.name) else null
     // Not composed while the header is covered or scrolled away: its player
     // would hold a hardware decoder the player's Canvas then cannot get.
     val motionUrl = motion?.url(tall = true)?.takeIf { motionPlaying }
 
     Column(Modifier.fillMaxWidth().background(headerBg)) {
-        if (light) {
-            // The card variant: the whole cover, centred, on its light wash.
-            BoxWithConstraints(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 56.dp, bottom = 8.dp),
-            ) {
-                // Nearly the full width, narrow margins only: at 62% the
-                // card (and the motif in it) looked tiny (Thriller, reported).
-                val side = minOf(maxWidth * 0.86f, 460.dp)
-                // A cover with its own uniform light frame (Heroes &
-                // Villains) is zoomed past that frame, so the motif fills
-                // the card instead of sitting small inside a second frame.
-                val context = LocalContext.current
-                var frameInset by remember(p.coverUri) {
-                    mutableStateOf(com.music.spotui.di.Palette.cachedBorderInset(p.coverUri) ?: 0f)
-                }
-                LaunchedEffect(p.coverUri) {
-                    if (p.coverUri.isNotBlank()) {
-                        com.music.spotui.di.Palette().extractBorderInset(context, p.coverUri) { frameInset = it }
-                    }
-                }
-                val frameZoom = if (frameInset > 0f) 1f / (1f - 2f * frameInset) else 1f
-                Box(Modifier.size(side).shadow(18.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))) {
-                    GlideImage(
-                        model = p.coverUri,
-                        contentDescription = "",
-                        contentScale = ContentScale.Crop,
-                        failure = com.bumptech.glide.integration.compose.placeholder(R.drawable.placeholder),
-                        modifier = Modifier.fillMaxSize().graphicsLayer {
-                            scaleX = frameZoom
-                            scaleY = frameZoom
-                        },
-                    )
-                    // The square variant fits the square card exactly; the tall
-                    // one would crop the motif top and bottom.
-                    val cardMotion = (motion?.url(tall = false) ?: motionUrl)?.takeIf { motionPlaying }
-                    if (cardMotion != null) MotionArtworkVideo(
-                        cardMotion, playing = motionPlaying,
-                        modifier = Modifier.fillMaxSize(), fallbackUrl = motionUrl,
-                    )
-                }
-            }
-        } else {
-            // Full-bleed: the cover (or its motion artwork) fills the top of the
-            // screen and fades into the page colour the title sits on.
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val headerWidth = maxWidth
-                val coverHeight = minOf(headerWidth * 1.22f, 620.dp)
-                // Clipped: the video is taller than the header (3:4 against
-                // 1.22) and its surface used to spill a strip of artwork over
-                // the buttons below. Cover and video anchor at the top, as on
-                // Apple Music, so the motif is not centre-cropped and the
-                // switch from still to motion does not jump.
-                Box(Modifier.fillMaxWidth().height(coverHeight).clip(RectangleShape)) {
-                    GlideImage(
-                        model = p.coverUri,
-                        contentDescription = "",
-                        contentScale = ContentScale.Crop,
-                        alignment = Alignment.TopCenter,
-                        failure = com.bumptech.glide.integration.compose.placeholder(R.drawable.placeholder),
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    if (motionUrl != null) MotionArtworkVideo(
-                        motionUrl, playing = motionPlaying,
-                        // At its own 3:4 from the top; the header clips the rest.
-                        modifier = Modifier.align(Alignment.TopCenter)
-                            .fillMaxWidth().height(headerWidth * 4f / 3f),
-                        fallbackUrl = motion?.url(tall = false),
-                    )
-                    // A shade under the status bar and the back button, then the
-                    // long fade into the page colour.
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.28f),
-                                0.18f to Color.Transparent,
-                                0.45f to Color.Transparent,
-                                0.78f to pageBg.copy(alpha = 0.88f),
-                                0.92f to pageBg,
-                                1f to pageBg,
-                            ),
+        // Full-bleed: the cover (or its motion artwork) fills the top of the
+        // screen and fades into the page colour the title sits on.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val headerWidth = maxWidth
+            val coverHeight = minOf(headerWidth * 1.22f, 620.dp)
+            // Clipped: the video is taller than the header (3:4 against
+            // 1.22) and its surface used to spill a strip of artwork over
+            // the buttons below. Cover and video anchor at the top, as on
+            // Apple Music, so the motif is not centre-cropped and the
+            // switch from still to motion does not jump.
+            Box(Modifier.fillMaxWidth().height(coverHeight).clip(RectangleShape)) {
+                GlideImage(
+                    model = p.coverUri,
+                    contentDescription = "",
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    failure = com.bumptech.glide.integration.compose.placeholder(R.drawable.placeholder),
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        scaleX = frameZoom
+                        scaleY = frameZoom
+                    },
+                )
+                if (motionUrl != null) MotionArtworkVideo(
+                    motionUrl, playing = motionPlaying,
+                    // At its own 3:4 from the top; the header clips the rest.
+                    modifier = Modifier.align(Alignment.TopCenter)
+                        .fillMaxWidth().height(headerWidth * 4f / 3f),
+                    fallbackUrl = motion?.url(tall = false),
+                )
+                // A shade under the status bar and the back button, then the
+                // long fade into the page colour.
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.28f),
+                            0.18f to Color.Transparent,
+                            0.45f to Color.Transparent,
+                            0.78f to pageBg.copy(alpha = 0.88f),
+                            0.92f to pageBg,
+                            1f to pageBg,
                         ),
-                    )
-                    ApplePageTitles(p, fg, fgMuted, onOwnerClick, ownerLine, Modifier.align(Alignment.BottomCenter))
-                }
+                    ),
+                )
+                ApplePageTitles(p, fg, fgMuted, onOwnerClick, ownerLine, Modifier.align(Alignment.BottomCenter))
             }
         }
-        if (light) ApplePageTitles(p, fg, fgMuted, onOwnerClick, ownerLine, Modifier.fillMaxWidth())
         // Shuffle, Play, save: the three controls of the redesigned page. A
         // show keeps them even with no episodes loaded yet, so Follow (the
         // "+") is never missing.
@@ -227,7 +191,7 @@ internal fun ApplePageHeader(
                     icon = Icons.Rounded.Shuffle,
                     contentDescription = stringResource(R.string.immersive_shell_shuffle),
                     fg = if (shuffled) pageAccentOn(fg) else fg,
-                    light = light,
+                    light = false,
                     onClick = onShuffle,
                 ) else Spacer(Modifier.width(48.dp))
                 Spacer(Modifier.width(18.dp))
@@ -239,20 +203,20 @@ internal fun ApplePageHeader(
                         .widthIn(min = 168.dp)
                         .height(52.dp)
                         .clip(RoundedCornerShape(26.dp))
-                        .background(if (light) Color.Black else Color.White)
+                        .background(Color.White)
                         .clickable(onClick = onPlay)
                         .padding(horizontal = 28.dp),
                 ) {
                     Icon(
                         if (thisPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = null,
-                        tint = if (light) Color.White else Color.Black,
+                        tint = Color.Black,
                         modifier = Modifier.size(24.dp),
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         stringResource(if (thisPlaying) R.string.immersive_detail_pause else R.string.immersive_shell_play),
-                        color = if (light) Color.White else Color.Black,
+                        color = Color.Black,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -262,7 +226,7 @@ internal fun ApplePageHeader(
                     icon = if (saved) Icons.Rounded.Check else Icons.Rounded.Add,
                     contentDescription = stringResource(if (saved) R.string.immersive_detail_unsave else R.string.immersive_detail_save),
                     fg = fg,
-                    light = light,
+                    light = false,
                     onClick = onToggleSaved,
                 ) else Spacer(Modifier.width(48.dp))
             }
@@ -298,11 +262,6 @@ internal fun ApplePageHeader(
             )
         }
         Spacer(Modifier.height(10.dp))
-        // The light card page darkens into the track list's colour.
-        if (light) Box(
-            Modifier.fillMaxWidth().height(36.dp)
-                .background(Brush.verticalGradient(listOf(headerBg, pageBg))),
-        )
     }
 }
 
