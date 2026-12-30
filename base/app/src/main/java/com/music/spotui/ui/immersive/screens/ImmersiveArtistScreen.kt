@@ -196,6 +196,7 @@ private fun ArtistLoading(navController: NavController, artistName: String, artH
 }
 
 /** The name, hung below where the photo ends, with [extra] (verified, listeners) under it. */
+@OptIn(com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi::class)
 @Composable
 private fun ArtistNameHeader(
     name: String,
@@ -416,16 +417,6 @@ private fun ArtistOverviewContent(
                     )
                 }
             }
-            if (showInfo) ArtistInfoSheet(
-                overview = overview,
-                displayName = displayName,
-                onShuffle = {
-                    showInfo = false
-                    if (tracks.isNotEmpty()) Graph.currentSongState.startShuffled(tracks.map { it.song })
-                },
-                onDismiss = { showInfo = false },
-            )
-
             // Liked songs by this artist.
             if (likedByArtist.isNotEmpty()) item(key = "liked-by-artist") {
                 ArtistLikedRow(
@@ -546,6 +537,16 @@ private fun ArtistOverviewContent(
                 }
             }
         }
+
+        if (showInfo) ArtistInfoSheet(
+                overview = overview,
+                displayName = displayName,
+                onShuffle = {
+                    showInfo = false
+                if (tracks.isNotEmpty()) Graph.currentSongState.startShuffled(tracks.map { it.song })
+                },
+                onDismiss = { showInfo = false },
+            )
 
         ImmersiveTopBar(
             title = displayName,
