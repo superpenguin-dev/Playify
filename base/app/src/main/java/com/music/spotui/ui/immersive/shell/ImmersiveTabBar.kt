@@ -139,9 +139,8 @@ internal fun TabBarContent(
     val pillShape = remember { RoundedCornerShape(percent = 50) }
     val reduceMotion = rememberReduceMotion()
 
-    // Real liquid glass again, but calm: visible transparency and blur with a fine rim,
-    // gentle refraction, no chromatic aberration — so no coloured glitch edges and the
-    // page text behind blurs away instead of ghosting through (see ImmersiveGlass).
+    // The original liquid glass lens, with only its rainbow chromatic aberration
+    // turned down (see ImmersiveGlass).
     val glassSurface: @Composable () -> Modifier = {
         Modifier.immersiveGlassSurface(pillShape)
     }
