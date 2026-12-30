@@ -41,13 +41,27 @@ fun List<HomeSection>.recentlyHeardUris(): Set<String> {
 }
 
 /**
- * Forgotten library entries: saved albums/playlists that are not in the
- * recently-heard set, oldest added first (the ones longest untouched), as
- * home cards. Entries without an added date keep library order after dated ones.
+ * Forgotten library entries: saved albums/playlists not heard for a long time.
+ * [lastPlayedMs] is the listening history (uri to last-played epoch ms): entries
+ * played within [FORGOTTEN_AFTER_MS] are not forgotten, the rest sort by last
+ * played, oldest first. Entries the history does not know at all were not heard
+ * in its whole window, so they lead, oldest added first. Without any history
+ * this falls back to oldest added first.
  */
-fun List<LibraryEntry>.forgotten(recentUris: Set<String>, limit: Int = 12): List<HomeItem> =
+fun List<LibraryEntry>.forgotten(
+    recentUris: Set<String>,
+    lastPlayedMs: Map<String, Long> = emptyMap(),
+    nowMs: Long = System.currentTimeMillis(),
+    limit: Int = 12,
+): List<HomeItem> =
     filter { !it.isFolder && it.uri.isNotBlank() && it.uri !in recentUris }
-        .sortedWith(compareBy({ it.addedAt.isBlank() }, { it.addedAt }))
+        .filter { (lastPlayedMs[it.uri] ?: 0L) <= nowMs - FORGOTTEN_AFTER_MS }
+        .sortedWith(
+            compareBy<LibraryEntry> { it.uri in lastPlayedMs }
+                .thenBy { lastPlayedMs[it.uri] ?: 0L }
+                .thenBy { it.addedAt.isBlank() }
+                .thenBy { it.addedAt },
+        )
         .take(limit)
         .map { entry ->
             val id = entry.uri.substringAfterLast(':')
@@ -55,8 +69,32 @@ fun List<LibraryEntry>.forgotten(recentUris: Set<String>, limit: Int = 12): List
             else HomeItem.Album(id = id, name = entry.name, imageUrl = entry.coverUri, subtitle = entry.subtitle, artists = entry.artists)
         }
 
-/** New releases as home cards. */
-fun List<AlbumsModel>.asDiscoverCards(): List<HomeItem.Album> =
-    distinctBy { it.spotifyId.ifBlank { it.name.lowercase() } }.take(20).map {
-        HomeItem.Album(id = it.spotifyId, name = it.name, imageUrl = it.coverUri, subtitle = it.artists, artists = it.artists)
-    }
+/** Heard within this window is not "forgotten" yet: 30 days. */
+private const val FORGOTTEN_AFTER_MS = 30L * 24 * 60 * 60 * 1000
+
+/** A release counts as new for this long after its release date: 90 days. */
+private const val NEW_RELEASE_WINDOW_MS = 90L * 24 * 60 * 60 * 1000
+
+/**
+ * New releases as home cards: only albums whose release date is inside the
+ * last 90 days (a week of announced future releases is allowed). An album
+ * without a readable date, or an old one the feed still surfaces (Thriller),
+ * is not a new release and stays out. Newest first.
+ */
+fun List<AlbumsModel>.asDiscoverCards(nowMs: Long = System.currentTimeMillis()): List<HomeItem.Album> =
+    mapNotNull { album -> releaseMs(album.time)?.let { album to it } }
+        .filter { (_, at) -> at >= nowMs - NEW_RELEASE_WINDOW_MS && at <= nowMs + 7L * 24 * 60 * 60 * 1000 }
+        .sortedByDescending { it.second }
+        .map { it.first }
+        .distinctBy { it.spotifyId.ifBlank { it.name.lowercase() } }.take(20).map {
+            HomeItem.Album(id = it.spotifyId, name = it.name, imageUrl = it.coverUri, subtitle = it.artists, artists = it.artists)
+        }
+
+/** Epoch ms of a release date ("2026-10-31" or an ISO date-time); null when unreadable. */
+private fun releaseMs(time: String): Long? {
+    val day = time.take(10)
+    if (day.length != 10 || day[4] != '-' || day[7] != '-') return null
+    return runCatching {
+        java.time.LocalDate.parse(day).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+    }.getOrNull()
+}

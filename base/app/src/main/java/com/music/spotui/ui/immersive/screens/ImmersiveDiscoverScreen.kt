@@ -79,12 +79,13 @@ class DiscoverViewModel : ViewModel() {
                 }.getOrNull()
             }
             val releases = async { runCatching { Graph.api.newReleases() }.getOrDefault(emptyList()) }
+            val history = async { runCatching { Graph.api.lastPlayedByUri() }.getOrDefault(emptyMap()) }
             val sections = (feed.await() as? Response.Success)?.data?.sections.orEmpty()
             val entries = (library.await() as? Response.Success)?.data.orEmpty()
             val shelves = listOfNotNull(
                 sections.discoverMixes().takeIf { it.isNotEmpty() }
                     ?.let { DiscoverShelf(R.string.discover_mixes, it) },
-                entries.forgotten(sections.recentlyHeardUris()).takeIf { it.isNotEmpty() }
+                entries.forgotten(sections.recentlyHeardUris(), history.await()).takeIf { it.isNotEmpty() }
                     ?.let { DiscoverShelf(R.string.discover_forgotten, it) },
                 releases.await().asDiscoverCards().takeIf { it.isNotEmpty() }
                     ?.let { DiscoverShelf(R.string.discover_new, it) },
