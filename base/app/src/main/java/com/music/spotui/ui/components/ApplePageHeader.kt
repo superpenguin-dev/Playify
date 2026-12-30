@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,9 +40,11 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -109,6 +112,8 @@ internal fun ApplePageHeader(
     ownerLine: (@Composable (Color) -> Unit)? = null,
     /** The page's other actions (download, share, smart shuffle, move), as glass circles. */
     extraActions: @Composable RowScope.() -> Unit = {},
+    /** False on a single episode's page, where there is nothing to shuffle. */
+    showShuffle: Boolean = true,
 ) {
     val pageBg = applePageBackground(tint)
     val light = applePageIsLight(tint) && p.coverUri.isNotBlank()
@@ -127,14 +132,32 @@ internal fun ApplePageHeader(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 56.dp, bottom = 8.dp),
             ) {
-                val side = minOf(maxWidth * 0.62f, 340.dp)
+                // Nearly the full width, narrow margins only: at 62% the
+                // card (and the motif in it) looked tiny (Thriller, reported).
+                val side = minOf(maxWidth * 0.86f, 460.dp)
+                // A cover with its own uniform light frame (Heroes &
+                // Villains) is zoomed past that frame, so the motif fills
+                // the card instead of sitting small inside a second frame.
+                val context = LocalContext.current
+                var frameInset by remember(p.coverUri) {
+                    mutableStateOf(com.music.spotui.di.Palette.cachedBorderInset(p.coverUri) ?: 0f)
+                }
+                LaunchedEffect(p.coverUri) {
+                    if (p.coverUri.isNotBlank()) {
+                        com.music.spotui.di.Palette().extractBorderInset(context, p.coverUri) { frameInset = it }
+                    }
+                }
+                val frameZoom = if (frameInset > 0f) 1f / (1f - 2f * frameInset) else 1f
                 Box(Modifier.size(side).shadow(18.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))) {
                     GlideImage(
                         model = p.coverUri,
                         contentDescription = "",
                         contentScale = ContentScale.Crop,
                         failure = com.bumptech.glide.integration.compose.placeholder(R.drawable.placeholder),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            scaleX = frameZoom
+                            scaleY = frameZoom
+                        },
                     )
                     // The square variant fits the square card exactly; the tall
                     // one would crop the motif top and bottom.
@@ -191,20 +214,22 @@ internal fun ApplePageHeader(
             }
         }
         if (light) ApplePageTitles(p, fg, fgMuted, onOwnerClick, ownerLine, Modifier.fillMaxWidth())
-        // Shuffle, Play, save: the three controls of the redesigned page.
-        if (p.tracks.isNotEmpty()) {
+        // Shuffle, Play, save: the three controls of the redesigned page. A
+        // show keeps them even with no episodes loaded yet, so Follow (the
+        // "+") is never missing.
+        if (p.tracks.isNotEmpty() || p.type == "show" || p.type == "episode") {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
             ) {
-                GlassCircle(
+                if (showShuffle) GlassCircle(
                     icon = Icons.Rounded.Shuffle,
                     contentDescription = stringResource(R.string.immersive_shell_shuffle),
                     fg = if (shuffled) pageAccentOn(fg) else fg,
                     light = light,
                     onClick = onShuffle,
-                )
+                ) else Spacer(Modifier.width(48.dp))
                 Spacer(Modifier.width(18.dp))
                 val thisPlaying = isThisContext && playing
                 Row(

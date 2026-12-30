@@ -118,6 +118,27 @@ class ApplePageHeaderTest {
         assertFalse(applePageIsLight(tint))
     }
 
+    @Test fun whiteFrameIsCroppedFromTheCard() {
+        // Heroes & Villains: a wide uniform white frame around a dark motif.
+        // The frame is detected so the card can zoom past it; without the
+        // crop the motif sat tiny inside a second white frame.
+        val n = 64
+        val frame = 8
+        val grid = List(n) { y -> List(n) { x -> x < frame || x >= n - frame || y < frame || y >= n - frame } }
+        val inset = Palette.lightBorderInset(grid)
+        assertTrue(inset in 0.10f..0.15f)
+    }
+
+    @Test fun whiteBackdropIsNotAFrame() {
+        // Bad: white backdrop, but the motif reaches the edges, so no side
+        // is a solid light run and nothing is cropped away.
+        val n = 64
+        val grid = List(n) { y -> List(n) { x -> !(x in 20..44 && y > 8) && !(x > 52 && y in 10..50) } }
+        assertTrue(Palette.lightBorderInset(grid) == 0f)
+        // A dark cover has no light frame either.
+        assertTrue(Palette.lightBorderInset(List(n) { List(n) { false } }) == 0f)
+    }
+
     @Test fun saturatedCoversKeepTheirColour() {
         // Taylor green and Kanye orange, each with darker and lighter shades.
         val green = Palette.pageTintFromSwatches(
