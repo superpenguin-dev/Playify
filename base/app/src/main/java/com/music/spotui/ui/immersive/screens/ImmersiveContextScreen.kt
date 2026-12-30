@@ -251,10 +251,11 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
     val smart = SmartShuffle.on.value == p.uri
     val tapper = rememberTrackTapper()
 
-    // The wash behind the header: the cover's second colour, the Classic page's own extraction.
-    var tintTarget by remember { mutableStateOf(Palette.cachedSecond(p.coverUri) ?: Color(0xFF3A3A3A)) }
+    // The colour the whole page sits on: picked from the cover's swatches for
+    // a hue that is recognisably the cover's (not the muted second colour).
+    var tintTarget by remember { mutableStateOf(Palette.cachedPage(p.coverUri) ?: Color(0xFF3A3A3A)) }
     LaunchedEffect(p.coverUri) {
-        if (p.coverUri.isNotBlank()) Palette().extractSecondColorFromCoverUrl(context, p.coverUri) { tintTarget = it }
+        if (p.coverUri.isNotBlank()) Palette().extractPageColorFromCoverUrl(context, p.coverUri) { tintTarget = it }
     }
     val tint by animateColorAsState(if (isLiked) LikedTint else tintTarget, tween(350), label = "context tint")
 
