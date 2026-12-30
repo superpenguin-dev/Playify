@@ -8,6 +8,7 @@ package com.music.spotui.ui.immersive.screens
 import com.music.spotui.ui.immersive.shell.immersiveHazeSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import com.music.spotui.ui.components.arrivingRow
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -199,14 +200,6 @@ fun ImmersiveHomeScreen(navController: NavController) {
                             Box(arrivingRow()) { ImmersiveYtmShortcuts(navController, section, playingContext, onMenu, seeAll(section)) }
                         }
                     }
-                    shortcuts?.let { tiles ->
-                        item(key = "home:shortcuts") {
-                            // The feed fades in over its placeholder (see immersiveFeedSkeleton).
-                            Box(arrivingRow()) {
-                                ShortcutGrid(navController, tiles, playingContext, onMenu = onMenu)
-                            }
-                        }
-                    }
                     carousels.forEachIndexed { index, section ->
                         item(key = "home:section:$index:${section.title}") {
                             // The lead carousel gets the big cards, unless it is a row of artists.
@@ -216,6 +209,16 @@ fun ImmersiveHomeScreen(navController: NavController) {
                                 else if (hero) HeroSection(navController, section, playingContext, onMenu, seeAll(section))
                                 else ShelfSection(navController, section, playingContext, onMenu, seeAll(section))
                             }
+                        }
+                        if (index == 0) shortcuts?.let { tiles ->
+                            item(key = "home:shortcuts") {
+                                Box(arrivingRow()) { ShortcutGrid(navController, tiles, playingContext, onMenu = onMenu) }
+                            }
+                        }
+                    }
+                    if (carousels.isEmpty()) shortcuts?.let { tiles ->
+                        item(key = "home:shortcuts") {
+                            Box(arrivingRow()) { ShortcutGrid(navController, tiles, playingContext, onMenu = onMenu) }
                         }
                     }
                     if (loadingMore) item(key = "home:more-loading") {
@@ -345,9 +348,8 @@ private fun HeroSection(navController: NavController, section: HomeSection, play
                     val item = section.items[i]
                     // One lambda per card, so the press hint's pointer input is not restarted by a recomposition.
                     val hint = remember(item) { { prefetchHomeItem(item) } }
-                    // Apple-sized: square artwork with the title and show/artist below it,
-                    // not a near-full-width poster with the caption over the cover.
-                    ImmersiveShelfCard(
+                    // Top Picks: big cards with the title on the artwork, as Apple has them.
+                    com.music.spotui.ui.immersive.components.ImmersiveLargeAlbumCard(
                         title = item.name,
                         subtitle = item.cardSubtitle(),
                         imageUrl = item.imageUrl,
@@ -355,9 +357,6 @@ private fun HeroSection(navController: NavController, section: HomeSection, play
                         onLongClick = { onMenu(item) },
                         modifier = Modifier.width(cardWidth).pressHint(hint),
                         playing = item.isPlayingIn(playingContext.value),
-                        badge = if (item is HomeItem.Show && !item.isEpisode) ({
-                            com.music.spotui.ui.components.NewEpisodeDot(item.id, Immersive.Accent, Modifier.align(Alignment.TopEnd).padding(8.dp))
-                        }) else null,
                     )
                 }
             }
@@ -391,57 +390,48 @@ private fun ShelfSection(navController: NavController, section: HomeSection, pla
     }
 }
 
-/** The two-column shortcuts the web home starts with: a small cover and a name on a raised tile. */
+/** The shortcuts the web home starts with, as Apple Music cards: square artwork, title below. */
 @Composable
 internal fun ShortcutGrid(navController: NavController, items: List<HomeItem>, playingContext: State<String>, pinned: Set<String> = emptySet(), onMenu: ((HomeItem) -> Unit)? = null) {
     Column(
         modifier = Modifier.padding(horizontal = Immersive.Gutter).padding(bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        // Large windows: more tiles per row (two on phones).
-        val cols = com.music.spotui.ui.components.windowSize().columns(2, 280.dp)
+        // Four across on phones, more on large windows.
+        val cols = com.music.spotui.ui.components.windowSize().columns(4, 110.dp)
         items.chunked(cols).forEach { rowItems ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 rowItems.forEach { item ->
                     val playing = item.isPlayingIn(playingContext.value)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
                         modifier = Modifier
                             .weight(1f)
-                            .height(60.dp)
                             .pressHint { prefetchHomeItem(item) }
-                            .immersiveClickable(onClick = { onHomeItemClick(navController, item) }, onLongClick = onMenu?.let { menu -> { menu(item) } })
-                            .clip(Immersive.CoverMedium)
-                            .background(Immersive.Raised),
+                            .immersiveClickable(onClick = { onHomeItemClick(navController, item) }, onLongClick = onMenu?.let { menu -> { menu(item) } }),
                     ) {
-                        ImmersiveCover(
-                            url = item.imageUrl,
-                            modifier = Modifier.size(60.dp),
-                            shape = Immersive.CoverMedium,
-                            border = false,
-                        )
+                        Box {
+                            ImmersiveCover(
+                                url = item.imageUrl,
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                                shape = Immersive.CoverMedium,
+                            )
+                            if (item.providerUri() in pinned) androidx.compose.material3.Icon(
+                                androidx.compose.material.icons.Icons.Rounded.PushPin,
+                                contentDescription = stringResource(R.string.ytm_pinned), tint = Immersive.Accent,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(15.dp),
+                            )
+                        }
                         Text(
                             text = item.name,
                             style = Immersive.Subhead.copy(
                                 color = if (playing) Immersive.Accent else Immersive.Text,
                                 fontWeight = FontWeight.SemiBold,
-                                lineHeight = 17.sp,
-                                // Two balanced lines rather than a lone word under the rest.
-                                lineBreak = androidx.compose.ui.text.style.LineBreak.Heading,
+                                fontSize = 13.sp,
+                                lineHeight = 16.sp,
                             ),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            // A long single word (Lieblingssongs) shrinks to fit instead of
-                            // breaking mid-word across the two lines.
-                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
-                                minFontSize = 11.sp, maxFontSize = 15.sp, stepSize = 0.5.sp,
-                            ),
-                            modifier = Modifier.padding(horizontal = 10.dp).weight(1f),
-                        )
-                        if (item.providerUri() in pinned) androidx.compose.material3.Icon(
-                            androidx.compose.material.icons.Icons.Rounded.PushPin,
-                            contentDescription = stringResource(R.string.ytm_pinned), tint = Immersive.Accent,
-                            modifier = Modifier.padding(end = 10.dp).size(15.dp),
+                            modifier = Modifier.padding(top = 7.dp),
                         )
                     }
                 }

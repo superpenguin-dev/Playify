@@ -5,6 +5,7 @@
  */
 package com.music.spotui.ui.immersive.shell
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -138,8 +139,13 @@ internal fun TabBarContent(
     val pillShape = remember { RoundedCornerShape(percent = 50) }
     val reduceMotion = rememberReduceMotion()
 
-    // A factory, not a value: each of the two surfaces gets its own glass modifier.
-    val glassSurface: @Composable () -> Modifier = { Modifier.immersiveGlassSurface(pillShape) }
+    // Frost, not the liquid lens: the lens refracts the page text behind the bar into
+    // chromatic ghost lettering. A near-opaque dark body over the frost keeps it clean.
+    val glassSurface: @Composable () -> Modifier = {
+        Modifier
+            .immersiveGlassSurface(pillShape, liquid = false)
+            .background(if (Immersive.Light) Color(0xFFF2F2F7).copy(alpha = 0.97f) else Color(0xFF1C1C22).copy(alpha = 0.97f), pillShape)
+    }
 
     Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
         FloatingTabBar(
@@ -148,7 +154,7 @@ internal fun TabBarContent(
             tabBarContentModifier = glassSurface,
             colors = FloatingTabBarDefaults.colors(
                 backgroundColor = Color.Transparent,
-                indicatorColor = Color.White.copy(alpha = 0.12f),
+                indicatorColor = Immersive.Text.copy(alpha = 0.10f),
             ),
             sizes = FloatingTabBarDefaults.sizes(
                 tabBarContentPadding = PaddingValues(PILL_INSET),

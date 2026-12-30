@@ -2,6 +2,7 @@ package com.music.spotui.ui.immersive.pages
 
 import com.music.spotui.ui.immersive.sheets.ImmersiveAlertDialog
 import com.music.spotui.data.preferences.TransitionPref.Mode as TransitionMode
+import com.music.spotui.data.preferences.AppearanceModePref
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
@@ -1182,6 +1183,9 @@ private fun DisplayPage(open: (SettingsPage) -> Unit, back: () -> Unit) {
                 )
             }
             row { AccentRow(com.music.spotui.data.preferences.Look.IMMERSIVE) }
+            row { ImmersiveGroupRow(stringResource(R.string.appearance_title), detail = stringResource(R.string.appearance_detail), chevron = true,
+                value = stringResource(when (AppearanceModePref.mode) { AppearanceModePref.Mode.DARK -> R.string.appearance_dark
+                    AppearanceModePref.Mode.LIGHT -> R.string.appearance_light; AppearanceModePref.Mode.SYSTEM -> R.string.appearance_system }), onClick = { AppearanceModePref.cycle(ctx) }) }
             row {
                 ImmersiveGroupRow(
                     stringResource(R.string.wallpaper_title),
