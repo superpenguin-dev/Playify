@@ -37,7 +37,8 @@ object AppleArtistLogo {
                 scope.launch {
                     val result = runCatching { fetch(name) }.getOrDefault(null to false)
                     if (cache.size > 200) cache.clear()
-                    if (result.first != null) cache[key] = result.first!!
+                    val found = result.first
+                    if (found != null) cache[key] = found
                     else if (result.second) cache[key] = NONE
                     inFlight.remove(key, created)
                     created.complete(result.first)
