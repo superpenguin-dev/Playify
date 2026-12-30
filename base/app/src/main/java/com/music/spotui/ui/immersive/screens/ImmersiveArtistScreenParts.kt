@@ -276,6 +276,8 @@ internal fun ArtistTopReleaseCard(
     label: String,
     detail: String,
     onClick: () -> Unit,
+    saved: Boolean = false,
+    onSave: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(28.dp)
     val coverShape = RoundedCornerShape(12.dp)
@@ -303,6 +305,27 @@ internal fun ArtistTopReleaseCard(
             Text(text = album.name, style = Immersive.Headline, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (detail.isNotBlank()) {
                 Text(text = detail, style = Immersive.Subhead, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (onSave != null) {
+            Spacer(Modifier.width(10.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .clickable(onClick = onSave),
+            ) {
+                Icon(
+                    if (saved) androidx.compose.material.icons.Icons.Rounded.Check
+                    else androidx.compose.material.icons.Icons.Rounded.Add,
+                    contentDescription = stringResource(
+                        if (saved) R.string.immersive_detail_unsave else R.string.immersive_detail_save,
+                    ),
+                    tint = if (saved) Immersive.Accent else Immersive.Text,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
     }
