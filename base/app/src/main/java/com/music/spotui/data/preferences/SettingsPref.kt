@@ -380,16 +380,13 @@ object LiquidGlassPref {
     }
 }
 
-/**
- * Lite Glass (reduced GPU effects) preference for the Immersive shell: AUTO by default, so
- * low-RAM hardware and devices hitting shader allocation failures drop heavy multi-pass effects.
- */
+/** Lite Glass preference: ON by default (calm frosted glass); switch off in Settings for full Liquid Glass. */
 object LiteGlassPref {
     private const val KEY = "immersive_lite_glass_mode"
     var mode by androidx.compose.runtime.mutableStateOf(
-        com.music.spotui.ui.immersive.shell.backdrop.LiteGlassMode.fromWire(
-            prefs(com.music.spotui.di.Graph.app).getString(KEY, null),
-        ),
+        prefs(com.music.spotui.di.Graph.app).getString(KEY, null)?.let {
+            com.music.spotui.ui.immersive.shell.backdrop.LiteGlassMode.fromWire(it)
+        } ?: com.music.spotui.ui.immersive.shell.backdrop.LiteGlassMode.ON,
     )
         private set
 

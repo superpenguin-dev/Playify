@@ -22,25 +22,38 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Home screen widget (4x1): the current track with previous, play / pause and next.
- * [show] is called with each now-playing change; the buttons drive [SongPlayer].
+ * [WidgetState.show] is called with each now-playing change; the buttons drive [SongPlayer].
  */
 class NowPlayingWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+        render(context, manager, ids, R.layout.widget_now_playing)
+    override fun onReceive(context: Context, intent: Intent) = handle(context, intent) { super.onReceive(context, intent) }
+}
 
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = render(context, manager, ids)
+/** The large (4x2) glass widget: same track and controls, bigger cover. */
+class NowPlayingWidgetLarge : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+        render(context, manager, ids, R.layout.widget_now_playing_large)
+    override fun onReceive(context: Context, intent: Intent) = handle(context, intent) { super.onReceive(context, intent) }
+}
 
-    override fun onReceive(context: Context, intent: Intent) {
-        when (intent.action) {
-            ACTION_PREVIOUS -> SongPlayer.previous()
-            ACTION_TOGGLE -> if (SongPlayer.isPlaying()) SongPlayer.pause(by = "widget") else SongPlayer.play(by = "widget")
-            ACTION_NEXT -> SongPlayer.next()
-            else -> super.onReceive(context, intent)
-        }
+private fun handle(context: Context, intent: Intent, fallback: () -> Unit) {
+    when (intent.action) {
+        WidgetState.ACTION_PREVIOUS -> SongPlayer.previous()
+        WidgetState.ACTION_TOGGLE -> if (SongPlayer.isPlaying()) SongPlayer.pause(by = "widget") else SongPlayer.play(by = "widget")
+        WidgetState.ACTION_NEXT -> SongPlayer.next()
+        else -> fallback()
     }
+}
 
-    companion object {
-        private const val ACTION_PREVIOUS = "app.myspoti.widget.PREVIOUS"
-        private const val ACTION_TOGGLE = "app.myspoti.widget.TOGGLE"
-        private const val ACTION_NEXT = "app.myspoti.widget.NEXT"
+private fun render(context: Context, manager: AppWidgetManager, ids: IntArray, layout: Int) =
+    WidgetState.renderLayout(context, manager, ids, layout)
+
+object WidgetState {
+
+    const val ACTION_PREVIOUS = "app.myspoti.widget.PREVIOUS"
+    const val ACTION_TOGGLE = "app.myspoti.widget.TOGGLE"
+    const val ACTION_NEXT = "app.myspoti.widget.NEXT"
 
         private const val COVER_SIZE = 160
 
@@ -66,9 +79,10 @@ class NowPlayingWidget : AppWidgetProvider() {
             }
             val app = context.applicationContext
             val manager = AppWidgetManager.getInstance(app)
-            val ids = manager.getAppWidgetIds(ComponentName(app, NowPlayingWidget::class.java))
-            if (ids.isEmpty()) return
-            render(app, manager, ids)
+            val small = manager.getAppWidgetIds(ComponentName(app, NowPlayingWidget::class.java))
+            val large = manager.getAppWidgetIds(ComponentName(app, NowPlayingWidgetLarge::class.java))
+            if (small.isEmpty() && large.isEmpty()) return
+            renderAll(app, manager, small, large)
             if (coverUrl != null && coverUrl != this.coverUrl) {
                 coverJob?.cancel()
                 coverJob = io.launch {
@@ -84,8 +98,8 @@ class NowPlayingWidget : AppWidgetProvider() {
                         return@launch
                     }
                     cover = bmp
-                    this@Companion.coverUrl = coverUrl
-                    render(app, manager, ids)
+                    this@WidgetState.coverUrl = coverUrl
+                    renderAll(app, manager, small, large)
                 }
             }
         }
@@ -105,12 +119,30 @@ class NowPlayingWidget : AppWidgetProvider() {
             if (decoded.width == COVER_SIZE && decoded.height == COVER_SIZE) return decoded
             val scaled = Bitmap.createScaledBitmap(decoded, COVER_SIZE, COVER_SIZE, true)
             if (scaled !== decoded) decoded.recycle()
-            return scaled
+            return rounded(scaled)
         }
 
-        private fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        /** Apple-like rounded cover corners for the widget. */
+        private fun rounded(src: Bitmap): Bitmap {
+            val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(out)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            val r = src.width * 0.14f
+            canvas.drawRoundRect(0f, 0f, src.width.toFloat(), src.height.toFloat(), r, r, paint)
+            paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
+            canvas.drawBitmap(src, 0f, 0f, paint)
+            src.recycle()
+            return out
+        }
+
+        fun renderAll(context: Context, manager: AppWidgetManager, small: IntArray, large: IntArray) {
+            if (small.isNotEmpty()) renderLayout(context, manager, small, R.layout.widget_now_playing)
+            if (large.isNotEmpty()) renderLayout(context, manager, large, R.layout.widget_now_playing_large)
+        }
+
+        fun renderLayout(context: Context, manager: AppWidgetManager, ids: IntArray, layout: Int) {
             val s = shown
-            val views = RemoteViews(context.packageName, R.layout.widget_now_playing).apply {
+            val views = RemoteViews(context.packageName, layout).apply {
                 setTextViewText(R.id.widget_title, s.title.ifBlank { context.getString(R.string.app_name) })
                 setTextViewText(R.id.widget_artist, s.artist)
                 val bmp = cover.takeIf { coverUrl == s.coverUrl }
@@ -130,5 +162,4 @@ class NowPlayingWidget : AppWidgetProvider() {
             context, code, Intent(context, NowPlayingWidget::class.java).setAction(action),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-    }
 }

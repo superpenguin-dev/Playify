@@ -304,16 +304,22 @@ class Api constructor(
     // ── Home ──
 
     /**
-     * New releases for the "New releases" screen: albums from artists the user follows
-     * (home shelves), then Spotify's new-release editorial playlists' albums.
+     * New releases for the "New releases" screen and Discover: the "What's new"
+     * feed's albums (followed artists, with real release dates), newest first.
+     * Music only by construction; callers filter by date for "really new".
      */
     suspend fun newReleases(): List<AlbumsModel> {
-        val feed = api.home.feed(app.myspoti.api.HomeFilter.MUSIC, itemsPerShelf = 30)
-        val albums = feed.shelves.flatMap { it.items }.filter { it.kind == MediaKind.ALBUM }.distinctBy { it.uri }
-        return albums.map { c ->
-            AlbumsModel(spotifyId = c.uri.substringAfterLast(':'), id = stableId("album:${c.uri}"), artists = c.subtitle.orEmpty(),
-                coverUri = cover(c.images), name = c.title, time = "", type = "ALBUM")
-        }
+        if (ytmChosen || !ready()) return emptyList()
+        return runCatching { api.home.whatsNew(0, 50).items.map(::albumOf) }.getOrDefault(emptyList())
+    }
+
+    /** Last-played time per context uri from the listening history (Discover's forgotten favorites); empty when unreadable. */
+    suspend fun lastPlayedByUri(): Map<String, Long> {
+        if (ytmChosen || !ready()) return emptyMap()
+        return runCatching {
+            api.users.history().mapNotNull { e -> e.playedAtMs?.let { e.uri to it } }
+                .groupBy({ it.first }, { it.second }).mapValues { it.value.max() }
+        }.getOrDefault(emptyMap())
     }
 
     /** Artists the user follows (library "Artists" filter). */

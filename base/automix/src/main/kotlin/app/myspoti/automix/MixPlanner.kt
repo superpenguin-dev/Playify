@@ -278,8 +278,12 @@ object MixPlanner {
                     // Two voices really on top of each other for more than 4 bars: not a long mix.
                     // Voices in different parts of the overlap (B's beat under A's verse) are fine.
                     if (bars >= 8 && runBars > 4.0) continue
+                    // Energy continuity (Apple-style): the decks should meet at a similar level,
+                    // not drop from a loud outro into a whispering intro (or the reverse).
+                    val energyGap = abs(relativeA - n.relativeLevel)
                     val score = scoreA + n.score - co.total / barA * 0.35 -
-                        max(0.0, relativeA + n.relativeLevel) * 0.08 * bars / 8.0
+                        max(0.0, relativeA + n.relativeLevel) * 0.08 * bars / 8.0 -
+                        max(0.0, energyGap - 3.0) * 0.06 * bars / 8.0
                     if (score < MIN_BLEND_SCORE) continue
                     if (best == null || score > best.score) best = Choice(e, n.cue, bars, score)
                     // Length is a real preference among safe candidates, not a penalty that a drop
@@ -301,7 +305,7 @@ object MixPlanner {
     }
 
     private fun lengthPreference(bars: Int, bias: Int): Double {
-        val base = when (bars) { 32 -> 2.2; 24 -> 2.0; 16 -> 1.8; 12 -> 1.4; 8 -> 1.2; 6 -> 0.6; 4 -> 0.4; else -> 0.0 }
+        val base = when (bars) { 32 -> 2.4; 24 -> 1.9; 16 -> 2.0; 12 -> 1.2; 8 -> 1.4; 6 -> 0.4; 4 -> 0.4; else -> 0.0 } // whole phrases (8/16/32) preferred
         return base + bias * ((min(bars, 16) - 8) / 8.0 + max(0, bars - 16) / 16.0) * 1.6
     }
 

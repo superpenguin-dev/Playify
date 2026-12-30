@@ -12,7 +12,7 @@ import app.myspoti.automix.Features
  * when the phone refuses the effect: the mixes then use the gains alone.
  */
 abstract class DeckEq private constructor() {
-    abstract fun set(lowDb: Double, highDb: Double)
+    abstract fun set(lowDb: Double, highDb: Double, midDb: Double = 0.0)
     abstract fun release()
     fun neutral() = set(0.0, 0.0)
 
@@ -21,13 +21,13 @@ abstract class DeckEq private constructor() {
         private val bands = List(eq.numberOfBands.toInt()) { eq.getCenterFreq(it.toShort()) / 1000 }
         private val levels = IntArray(bands.size) { Int.MIN_VALUE }
 
-        override fun set(lowDb: Double, highDb: Double) {
+        override fun set(lowDb: Double, highDb: Double, midDb: Double) {
             runCatching {
                 bands.forEachIndexed { index, hz ->
                     val gain = when {
                         hz <= Features.LOW_HZ -> lowDb
                         hz >= Features.HIGH_HZ -> highDb
-                        else -> 0.0
+                        else -> midDb
                     }
                     val level = (gain * 100).toInt().coerceIn(range[0].toInt(), range[1].toInt())
                     if (level != levels[index]) {
@@ -43,16 +43,18 @@ abstract class DeckEq private constructor() {
 
     @android.annotation.TargetApi(28)
     private class Modern(private val dp: DynamicsProcessing) : DeckEq() {
-        private var low = 0f; private var high = 0f
+        private var low = 0f; private var high = 0f; private var mid = 0f
 
         /** Band levels in dB (0 = untouched, down to −30). */
-        override fun set(lowDb: Double, highDb: Double) {
+        override fun set(lowDb: Double, highDb: Double, midDb: Double) {
+            val m = midDb.toFloat().coerceIn(-40f, 0f)
             val l = lowDb.toFloat().coerceIn(-40f, 0f); val h = highDb.toFloat().coerceIn(-40f, 0f)
-            if (kotlin.math.abs(l - low) < 0.25f && kotlin.math.abs(h - high) < 0.25f) return
+            if (kotlin.math.abs(l - low) < 0.25f && kotlin.math.abs(h - high) < 0.25f && kotlin.math.abs(m - mid) < 0.25f) return
             runCatching {
                 if (kotlin.math.abs(l - low) >= 0.25f) dp.setPreEqBandAllChannelsTo(0, DynamicsProcessing.EqBand(true, Features.LOW_HZ.toFloat(), l))
                 if (kotlin.math.abs(h - high) >= 0.25f) dp.setPreEqBandAllChannelsTo(2, DynamicsProcessing.EqBand(true, 20_000f, h))
-                low = l; high = h
+                if (kotlin.math.abs(m - mid) >= 0.25f) dp.setPreEqBandAllChannelsTo(1, DynamicsProcessing.EqBand(true, Features.HIGH_HZ.toFloat(), m))
+                low = l; high = h; mid = m
             }
         }
 

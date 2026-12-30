@@ -56,7 +56,7 @@ class MixPlan(
     val resumeB get() = entryB + length * speedB
 
     /** Gains (linear) and band levels (dB, 0 = untouched) of both decks. */
-    class Levels(val gainA: Double, val gainB: Double, val lowA: Double, val lowB: Double, val highA: Double, val highB: Double)
+    class Levels(val gainA: Double, val gainB: Double, val lowA: Double, val lowB: Double, val highA: Double, val highB: Double, val midA: Double = 0.0, val midB: Double = 0.0)
 
     /** Levels at [x] (0 = start of the mix, 1 = A gone). Outside the mix: A alone before, B alone after. */
     fun levels(x: Double): Levels {
@@ -73,7 +73,7 @@ class MixPlan(
         val power = a * a + b * b
         val scale = if (power > 1.0) 1.0 / sqrt(power) else 1.0
         if (scale == 1.0 && down == 1.0) return raw
-        return Levels(a * scale, b * scale, raw.lowA, raw.lowB, raw.highA, raw.highB)
+        return Levels(a * scale, b * scale, raw.lowA, raw.lowB, raw.highA, raw.highB, raw.midA, raw.midB)
     }
 
     private fun rawLevels(x: Double): Levels {
@@ -92,7 +92,7 @@ class MixPlan(
                 val highA = if (x > 0.7) -15.0 * ((x - 0.7) / 0.3) else 0.0
                 // B's top end slightly held back at first so A's hi-hats lead until the middle.
                 val highB = if (x < s) -6.0 * (1 - x / s) else 0.0
-                Levels(gA, gB * matchB, lowA, lowB, highA, highB)
+                Levels(gA, gB * matchB, lowA, lowB, highA, highB, midA = if (x > s) -7.0 * smooth(((x - s) / (1 - s)).coerceIn(0.0, 1.0)) else 0.0, midB = if (x < s) -5.0 * (1 - x / s) else 0.0)
             }
             Style.CUT -> {
                 // B whole from the downbeat; A's bass gone at once, A out over the mix.

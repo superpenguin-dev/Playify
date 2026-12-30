@@ -99,6 +99,14 @@ class AutoMixTest {
         }
     }
 
+    @Test fun blendDucksMids() {
+        val p = MixPlan(MixPlan.Style.BLEND, 100.0, 1.0, 16.0, 1.0, 32, 0.5, 1.0 / 32, 1.0, 0.0, "")
+        assertTrue("B mids ducked before swap", p.levels(0.1).midB < -3.0)
+        assertEquals(0.0, p.levels(0.1).midA, 1e-9)
+        assertTrue("A mids close after swap", p.levels(0.9).midA < -4.0)
+        assertEquals(0.0, p.levels(0.9).midB, 1e-9)
+    }
+
     @Test fun camelot() {
         assertEquals(8 to true, MixPlanner.camelot(0))      // C major 8B
         assertEquals(8 to false, MixPlanner.camelot(21))    // A minor 8A
