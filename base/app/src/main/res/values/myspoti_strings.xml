@@ -491,6 +491,8 @@
     <string name="episode_options">Episode options</string>
     <string name="episode_not_found">Episode not found</string>
     <string name="podcast_playing_from">Playing from the podcast</string>
+    <string name="podcast_transcript">Subtitles</string>
+    <string name="podcast_transcript_close">Hide subtitles</string>
     <string name="player_speed_chip">%1$s×</string>
     <string name="player_back_15">Back 15 seconds</string>
     <string name="player_forward_15">Forward 15 seconds</string>

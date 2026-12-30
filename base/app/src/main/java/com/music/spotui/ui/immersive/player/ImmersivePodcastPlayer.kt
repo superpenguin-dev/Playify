@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.RotateLeft
 import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -71,6 +72,8 @@ import app.myspoti.engine.R
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
+import com.music.spotui.data.api.PodcastTranscript
+import com.music.spotui.data.api.TranscriptLine
 import com.music.spotui.data.entity.SongsModel
 import com.music.spotui.di.Graph
 import com.music.spotui.di.Haptics
@@ -136,6 +139,12 @@ fun ImmersivePodcastPlayer(navController: NavController) {
     var showMenu by remember { mutableStateOf(false) }
     var showQuality by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    // Spotify's read-along transcript for this episode, when it has one: the
+    // subtitles glyph stays greyed out until lines are actually in hand.
+    var transcript by remember(uri) { mutableStateOf<List<TranscriptLine>?>(null) }
+    var showTranscript by remember(uri) { mutableStateOf(false) }
+    LaunchedEffect(uri) { transcript = PodcastTranscript.fetch(uri) }
 
     val palette = rememberArtworkColors(state.coverUrl.takeIf { it.isNotBlank() })
     val tint by animateColorAsState(playerTintOf(palette), tween(com.music.spotui.ui.immersive.motion.ImmersiveMotion.TINT_MS), label = "podcastTint")
@@ -248,6 +257,15 @@ fun ImmersivePodcastPlayer(navController: NavController) {
         ) {
             SpeedChip(label = stringResource(R.string.player_speed_chip, speedLabel(SongPlayer.speed.value)), onClick = { showSpeed = true })
             BottomGlyph(
+                icon = Icons.Rounded.Subtitles,
+                contentDescription = stringResource(
+                    if (showTranscript) R.string.podcast_transcript_close else R.string.podcast_transcript,
+                ),
+                onClick = { showTranscript = !showTranscript },
+                highlighted = showTranscript,
+                enabled = transcript != null || showTranscript,
+            )
+            BottomGlyph(
                 icon = Icons.Rounded.Timer,
                 contentDescription = stringResource(R.string.player_sleep_timer),
                 onClick = { showSleep = true },
@@ -281,7 +299,9 @@ fun ImmersivePodcastPlayer(navController: NavController) {
                     horizontalArrangement = Arrangement.spacedBy(PLAYER_GUTTER),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    if (showTranscript && transcript != null) {
+                        PodcastTranscriptPanel(transcript.orEmpty(), tint, Modifier.weight(1f).fillMaxHeight())
+                    } else BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         coverArt(minOf(maxWidth, maxHeight))
                     }
                     // Scrolls if a small window cannot hold the right-hand side: no control is out of reach.
@@ -339,7 +359,12 @@ fun ImmersivePodcastPlayer(navController: NavController) {
                     )
                 }
 
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                if (showTranscript && transcript != null) {
+                    PodcastTranscriptPanel(
+                        transcript.orEmpty(), tint,
+                        Modifier.weight(1f).fillMaxWidth().padding(horizontal = PLAYER_GUTTER),
+                    )
+                } else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val contentWidth = minOf(maxWidth - PLAYER_GUTTER * 2, PLAYER_MAX_WIDTH)
                     val art = minOf(contentWidth, maxHeight - ART_TOP_PAD - ART_TITLE_GAP - TITLE_HEIGHT - 16.dp).coerceAtLeast(96.dp)
                     Column(
@@ -507,13 +532,13 @@ private val BOTTOM_GLYPH_SIZE = 44.dp
 /** One of the bottom row's round glyphs, drawn exactly as the music player's lyrics button
  * (44 dp disc, 25 dp glyph, tint at 84%, lit disc while what it controls is on). */
 @Composable
-private fun BottomGlyph(icon: ImageVector, contentDescription: String, onClick: () -> Unit, highlighted: Boolean = false) {
+private fun BottomGlyph(icon: ImageVector, contentDescription: String, onClick: () -> Unit, highlighted: Boolean = false, enabled: Boolean = true) {
     Box(
         modifier = Modifier
             .size(BOTTOM_GLYPH_SIZE)
             .clip(CircleShape)
             .background(if (highlighted) LocalPlayerTint.current.copy(alpha = 0.20f) else Color.Transparent)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled) {
                 Haptics.click()
                 onClick()
             }
@@ -523,7 +548,7 @@ private fun BottomGlyph(icon: ImageVector, contentDescription: String, onClick: 
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = LocalPlayerTint.current.copy(alpha = if (highlighted) 1f else 0.84f),
+            tint = LocalPlayerTint.current.copy(alpha = if (!enabled) 0.30f else if (highlighted) 1f else 0.84f),
             modifier = Modifier.size(25.dp),
         )
     }
