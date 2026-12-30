@@ -161,7 +161,7 @@ object AppleMotionArtwork {
 
     /** The anonymous web-player JWT from the music.apple.com bundle, cached until it expires. */
     @Synchronized
-    private fun webToken(): String? {
+    internal fun webToken(): String? {
         val now = System.currentTimeMillis() / 1000
         token?.takeIf { tokenExpirySec > now + 300 }?.let { return it }
         val page = get("https://music.apple.com/us/browse") ?: return null
@@ -173,10 +173,10 @@ object AppleMotionArtwork {
         return jwt
     }
 
-    private fun storefront(): String =
+    internal fun storefront(): String =
         Locale.getDefault().country.lowercase(Locale.ROOT).takeIf { it.length == 2 } ?: "us"
 
-    private fun get(url: String, headers: Map<String, String> = emptyMap()): String? {
+    internal fun get(url: String, headers: Map<String, String> = emptyMap()): String? {
         val request = Request.Builder().url(url)
             .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
             .apply { headers.forEach { (k, v) -> header(k, v) } }

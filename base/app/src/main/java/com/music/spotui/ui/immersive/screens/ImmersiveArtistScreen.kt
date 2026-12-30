@@ -6,6 +6,11 @@ package com.music.spotui.ui.immersive.screens
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,9 +31,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
@@ -40,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -111,6 +119,15 @@ private fun grouped(n: Long): String = "%,d".format(n)
 /** "2024" or "2024-05-17" -> "2024". */
 private fun releaseYear(album: AlbumsModel): String = album.year
 
+/** "2026-09-25" -> "25 Sep 2026" in the device locale; a bare year stays a year. */
+private fun releaseDate(album: AlbumsModel): String {
+    val date = runCatching { java.time.LocalDate.parse(album.time) }.getOrNull() ?: return album.year
+    return date.format(
+        java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+            .withLocale(java.util.Locale.getDefault()),
+    )
+}
+
 /** "2024 · Single": what a release card says under its name. */
 @Composable
 internal fun releaseDetail(album: AlbumsModel): String {
@@ -179,11 +196,13 @@ private fun ArtistLoading(navController: NavController, artistName: String, artH
 }
 
 /** The name, hung below where the photo ends, with [extra] (verified, listeners) under it. */
+@OptIn(com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi::class)
 @Composable
 private fun ArtistNameHeader(
     name: String,
     artHeight: Dp,
     logo: java.io.File? = null,
+    logoUrl: String? = null,
     extra: (@Composable () -> Unit)? = null,
 ) {
     Box(Modifier.fillMaxWidth()) {
@@ -192,7 +211,19 @@ private fun ArtistNameHeader(
             modifier = Modifier.align(Alignment.BottomCenter),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            com.music.spotui.ui.components.PageArtworkTitle(logo, name,
+            // The name is the logo where Apple has one (the real wordmark over the photo);
+            // an extension logo wins, then Apple's, else the plain name text below.
+            if (logo == null && logoUrl != null) {
+                com.bumptech.glide.integration.compose.GlideImage(
+                    model = logoUrl,
+                    contentDescription = name,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp, max = 120.dp)
+                        .padding(horizontal = Immersive.Gutter + 16.dp, vertical = 7.dp),
+                )
+            } else com.music.spotui.ui.components.PageArtworkTitle(logo, name,
                 Modifier.padding(horizontal = Immersive.Gutter + 8.dp, vertical = 7.dp)) {
                 Text(
                     text = name,
@@ -224,6 +255,14 @@ private fun ArtistOverviewContent(
     val artworkUri = overview.id.let { if (it.contains(':')) it else "spotify:artist:$it" }
     val artistLogo = com.music.spotui.ui.components.rememberPageArtwork(
         app.myspoti.extensions.Artwork.ARTIST_LOGO, artworkUri, displayName)
+    // Apple's real artist logo (the name as a wordmark); null keeps the plain name text.
+    var appleLogoUrl by remember(displayName) { mutableStateOf<String?>(null) }
+    LaunchedEffect(displayName) {
+        if (android.os.Build.FINGERPRINT != "robolectric" && !com.music.spotui.data.DataSaver.active) {
+            appleLogoUrl = com.music.spotui.data.api.AppleArtistLogo.lookup(displayName)
+        }
+    }
+    var showInfo by remember { mutableStateOf(false) }
     val originalHeader = overview.headerImage.ifBlank { overview.avatarImage }
     val artistHeader = com.music.spotui.ui.components.rememberPageArtwork(
         app.myspoti.extensions.Artwork.ARTIST_HEADER, artworkUri, displayName, originalUrl = originalHeader)
@@ -314,7 +353,7 @@ private fun ArtistOverviewContent(
             modifier = Modifier.fillMaxSize().immersiveHazeSource().immersiveChromeScroll(),
         ) {
             item(key = "header") {
-                ArtistNameHeader(name = displayName, artHeight = artHeight, logo = artistLogo) {
+                ArtistNameHeader(name = displayName, artHeight = artHeight, logo = artistLogo, logoUrl = appleLogoUrl) {
                     if (overview.verified) Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Verified, contentDescription = null, tint = Immersive.Accent, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -343,13 +382,12 @@ private fun ArtistOverviewContent(
                     horizontalArrangement = Arrangement.spacedBy(ActionGap, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // Info, Play, favourite: Apple's row. Shuffle lives in the info sheet.
                     ImmersiveCircleButton(
-                        icon = Icons.Rounded.Shuffle,
-                        contentDescription = stringResource(R.string.immersive_shell_shuffle),
-                        onClick = {
-                            if (tracks.isNotEmpty()) Graph.currentSongState.startShuffled(tracks.map { it.song })
-                        },
-                        tint = if (isThisArtist && Graph.currentSongState.shuffle.value) Immersive.Accent else Immersive.Text,
+                        icon = Icons.Rounded.Info,
+                        contentDescription = stringResource(R.string.creator_biography_section_title),
+                        onClick = { showInfo = true },
+                        tint = Immersive.Text,
                         size = SideButton,
                     )
                     ArtistPlayCircle(
@@ -366,7 +404,7 @@ private fun ArtistOverviewContent(
                         containerColor = Color.White,
                     )
                     if (onSpotify) ImmersiveCircleButton(
-                        icon = if (isFollowing) Icons.Rounded.Check else Icons.Rounded.PersonAdd,
+                        icon = if (isFollowing) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                         contentDescription = stringResource(if (isFollowing) R.string.immersive_detail_unfollow else R.string.immersive_detail_follow),
                         onClick = {
                             val on = !(SongPlayer.library["spotify:artist:${overview.id}"] ?: following)
@@ -379,7 +417,6 @@ private fun ArtistOverviewContent(
                     )
                 }
             }
-
             // Liked songs by this artist.
             if (likedByArtist.isNotEmpty()) item(key = "liked-by-artist") {
                 ArtistLikedRow(
@@ -392,11 +429,19 @@ private fun ArtistOverviewContent(
             // The latest release, pulled out as a card of its own.
             overview.popularReleases.maxByOrNull { it.time }?.let { latest ->
                 item(key = "latest-release") {
+                    val albumUri = "spotify:album:${latest.spotifyId}"
                     ArtistTopReleaseCard(
                         album = latest,
                         label = stringResource(R.string.latest_release_title),
-                        detail = releaseDetail(latest),
+                        detail = listOf(releaseDate(latest), releaseDetail(latest).substringAfter(" · ", ""))
+                            .filter { it.isNotBlank() }.joinToString(" · "),
                         onClick = { navController.navigate(albumRoute(latest.name, latest.artists.ifBlank { displayName }, latest.spotifyId)) },
+                        saved = SongPlayer.library[albumUri] == true,
+                        onSave = if (latest.spotifyId.isNotBlank()) ({
+                            val on = SongPlayer.library[albumUri] != true
+                            com.music.spotui.di.Haptics.toggle(on)
+                            SongPlayer.setSaved(albumUri, on)
+                        }) else null,
                     )
                 }
             }
@@ -492,6 +537,16 @@ private fun ArtistOverviewContent(
                 }
             }
         }
+
+        if (showInfo) ArtistInfoSheet(
+                overview = overview,
+                displayName = displayName,
+                onShuffle = {
+                    showInfo = false
+                if (tracks.isNotEmpty()) Graph.currentSongState.startShuffled(tracks.map { it.song })
+                },
+                onDismiss = { showInfo = false },
+            )
 
         ImmersiveTopBar(
             title = displayName,
