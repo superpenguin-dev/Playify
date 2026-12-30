@@ -264,7 +264,7 @@ internal fun Modifier.immersiveLiquidGlass(
                 }
                 val bulge = 1f + PRESS_BULGE * (press?.invoke() ?: 0f)
                 val height = mix((minDp * 0.42f).coerceAtMost(22f), 30f, depth)
-                val amount = height * mix(0.55f, 0.45f, depth) * bulge
+                val amount = height * mix(0.22f, 0.18f, depth) * bulge
                 // Vibrancy, and a touch darker so a bright cover behind never washes the text out.
                 lens(
                     refractionHeight = height * density * k,

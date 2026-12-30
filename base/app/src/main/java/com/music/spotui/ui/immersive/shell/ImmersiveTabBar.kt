@@ -144,7 +144,7 @@ internal fun TabBarContent(
     val glassSurface: @Composable () -> Modifier = {
         Modifier
             .immersiveGlassSurface(pillShape, liquid = false)
-            .background(Color(0xFF1C1C22).copy(alpha = 0.88f), pillShape)
+            .background(Color(0xFF1C1C22).copy(alpha = 0.97f), pillShape)
     }
 
     Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {

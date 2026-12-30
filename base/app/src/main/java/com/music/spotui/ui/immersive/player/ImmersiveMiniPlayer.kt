@@ -142,7 +142,7 @@ fun ImmersiveMiniPlayer(modifier: Modifier = Modifier) {
             // A near-opaque dark body over the glass: the lens alone let the page's text
             // ghost through the capsule and fight the credits. The cover glow stays as a
             // faint wash on top of it.
-            .background(Color(0xFF1C1C22).copy(alpha = 0.94f))
+            .background(Color(0xFF1C1C22).copy(alpha = 0.97f))
             .background(Brush.horizontalGradient(listOf(primaryGlow, secondaryGlow)))
             .clickable(interactionSource = capsuleSource, indication = null) { PlayerSheet.show() }
             .padding(horizontal = 12.dp, vertical = 8.dp),
