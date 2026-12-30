@@ -139,12 +139,11 @@ internal fun TabBarContent(
     val pillShape = remember { RoundedCornerShape(percent = 50) }
     val reduceMotion = rememberReduceMotion()
 
-    // Frost, not the liquid lens: the lens refracts the page text behind the bar into
-    // chromatic ghost lettering. A near-opaque dark body over the frost keeps it clean.
+    // Real liquid glass again, but calm: visible transparency and blur with a fine rim,
+    // gentle refraction, no chromatic aberration — so no coloured glitch edges and the
+    // page text behind blurs away instead of ghosting through (see ImmersiveGlass).
     val glassSurface: @Composable () -> Modifier = {
-        Modifier
-            .immersiveGlassSurface(pillShape, liquid = false)
-            .background(if (Immersive.Light) Color(0xFFF2F2F7).copy(alpha = 0.97f) else Color(0xFF1C1C22).copy(alpha = 0.97f), pillShape)
+        Modifier.immersiveGlassSurface(pillShape)
     }
 
     Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {

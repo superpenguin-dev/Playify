@@ -36,6 +36,6 @@ Modifications in this fork:
 
 - Apple Music-style Library (Immersive look), matching Home and the album/podcast/artist pages: the kind chips are the same glass capsules as Home's filters, the sort control is a glass capsule and the list/grid toggle a glass circle, rows carry 56 dp covers with semibold titles and Apple's hairline separator inset to the text, and the search toggle is white instead of the track accent. All library functions (playlists, albums, artists, downloads, sorting, filters, menus, drag reorder) are unchanged; Classic look unchanged.
 
-- Calm glass: the liquid-glass lens no longer refracts page text into chromatic ghost lettering — chromatic aberration is off, refraction is a third of what it was, saturation and tint are calmer, and the tab bar and mini player sit on frost with a near-opaque dark body instead of the lens.
+- Calm liquid glass: the tab bar and mini player are real translucent glass again (visible transparency, live blur, a fine bright rim, gentle refraction, appearance-aware tint), balanced so the lens no longer refracts page text into chromatic ghost lettering — chromatic aberration is off, refraction is light and the blur is strong enough that text behind blurs away. Home's "All" feed is music first: every shelf is music, podcasts are gathered into exactly one row, and the big lead cards carry only playlists and albums, never single songs; the Music/Podcasts/Audiobooks chips keep their own feeds.
 
 Upstream license (GPL-3.0) and credits are kept unchanged.
