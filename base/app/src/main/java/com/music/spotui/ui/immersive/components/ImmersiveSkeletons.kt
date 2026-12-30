@@ -201,7 +201,7 @@ fun LazyListScope.immersiveSongListSkeleton(
 }
 
 /**
- * The lead shelf on Home: near-page-width cards that page sideways. Built on a [LazyRow] with
+ * The lead shelf on Home: Apple-sized square cards with captions below. Built on a [LazyRow] with
  * scrolling off rather than a plain Row, so a card running past the right edge is measured and
  * clipped exactly as the real shelf's is — which is the whole point of a skeleton.
  */
@@ -216,11 +216,17 @@ fun ImmersiveHeroShelfSkeleton() {
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 userScrollEnabled = false,
             ) {
-                items(2) {
-                    ImmersiveShimmerBox(
-                        modifier = Modifier.width(cardWidth).aspectRatio(ImmersiveHeroCardRatio),
-                        shape = Immersive.Card,
-                    )
+                items(2) { card ->
+                    Column(Modifier.width(cardWidth)) {
+                        ImmersiveShimmerBox(
+                            modifier = Modifier.width(cardWidth).aspectRatio(ImmersiveHeroCardRatio),
+                            shape = Immersive.CoverMedium,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        SkeletonLine(fraction = TitleWidths[card % TitleWidths.size], height = 13.dp)
+                        Spacer(Modifier.height(6.dp))
+                        SkeletonLine(fraction = SubtitleWidths[card % SubtitleWidths.size], height = 11.dp)
+                    }
                 }
             }
         }

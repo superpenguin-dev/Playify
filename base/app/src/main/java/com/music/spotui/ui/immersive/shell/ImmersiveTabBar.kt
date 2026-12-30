@@ -126,7 +126,7 @@ private val TabRoutes = listOf(Routes.Home.route, Routes.Search.route, Routes.Li
 /** The tabs the bar shows. */
 internal val TabItems = listOf(Routes.Home, Routes.Library, Routes.Search)
 
-/** The tab bar itself (pill and Search circle), filling the width [modifier] leaves it. */
+/** The tab bar itself: one glass pill holding Home, Library and Search. */
 @Composable
 internal fun TabBarContent(
     selectedTab: String,
@@ -157,9 +157,10 @@ internal fun TabBarContent(
             reduceMotion = reduceMotion,
             contentKey = selectedTab,
         ) {
-            // Search is the odd one out: a circle of its own beside the pill.
-            listOf(Routes.Home, Routes.Library).forEach { item ->
-                val tint = if (selectedTab == item.route) Immersive.Accent else Immersive.Text.copy(alpha = 0.65f)
+            // One pill for all three tabs, Search included, as Apple Music has it; the
+            // selected tab is plain white, the rest dimmed — no accent colour here.
+            TabItems.forEach { item ->
+                val tint = if (selectedTab == item.route) Immersive.Text else Immersive.Text.copy(alpha = 0.55f)
                 tab(
                     key = item.route,
                     icon = { TabIcon(item, tint) },
@@ -179,16 +180,6 @@ internal fun TabBarContent(
                     onClick = { currentOnTabClick(item) },
                 )
             }
-            standaloneTab(
-                key = Routes.Search.route,
-                icon = {
-                    TabIcon(
-                        Routes.Search,
-                        if (selectedTab == Routes.Search.route) Immersive.Accent else Immersive.Text.copy(alpha = 0.65f),
-                    )
-                },
-                onClick = { currentOnTabClick(Routes.Search) },
-            )
         }
     }
 }
@@ -201,8 +192,8 @@ private fun tabLabel(item: Routes): String =
 private fun TabIcon(item: Routes, tint: Color) {
     Icon(
         painter = painterResource(item.icon),
-        // The label right below names the tab for TalkBack; the standalone one has none.
-        contentDescription = if (item == Routes.Search) tabLabel(item) else null,
+        // The label right below names the tab for TalkBack.
+        contentDescription = null,
         tint = tint,
         modifier = Modifier.size(22.dp),
     )

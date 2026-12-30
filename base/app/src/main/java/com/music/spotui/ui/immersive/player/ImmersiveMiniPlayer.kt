@@ -122,21 +122,15 @@ fun ImmersiveMiniPlayer(modifier: Modifier = Modifier) {
     val slideOutPx = with(LocalDensity.current) { 120.dp.toPx() }
     val miniPalette = com.music.spotui.ui.look.rememberArtworkColors(cover.takeIf { it.isNotBlank() })
     val primaryGlow by animateColorAsState(
-        targetValue = (miniPalette.colors.firstOrNull() ?: Color.Transparent).copy(alpha = if (cover.isNotBlank()) 0.34f else 0f),
+        targetValue = (miniPalette.colors.firstOrNull() ?: Color.Transparent).copy(alpha = if (cover.isNotBlank()) 0.16f else 0f),
         animationSpec = tween(700),
         label = "miniPrimaryGlow",
     )
     val secondaryGlow by animateColorAsState(
-        targetValue = (miniPalette.colors.getOrNull(1) ?: miniPalette.colors.firstOrNull() ?: Color.Transparent).copy(alpha = if (cover.isNotBlank()) 0.20f else 0f),
+        targetValue = (miniPalette.colors.getOrNull(1) ?: miniPalette.colors.firstOrNull() ?: Color.Transparent).copy(alpha = if (cover.isNotBlank()) 0.08f else 0f),
         animationSpec = tween(700),
         label = "miniSecondaryGlow",
     )
-    val miniTint by animateColorAsState(
-        targetValue = playerTintOf(miniPalette),
-        animationSpec = tween(700),
-        label = "miniTint",
-    )
-
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -145,6 +139,10 @@ fun ImmersiveMiniPlayer(modifier: Modifier = Modifier) {
             .miniPlayerGestures(dragX, swipeScope)
             .immersiveGlassSurface(shape, interactionSource = capsuleSource)
             .clip(shape)
+            // A near-opaque dark body over the glass: the lens alone let the page's text
+            // ghost through the capsule and fight the credits. The cover glow stays as a
+            // faint wash on top of it.
+            .background(Color(0xFF1C1C22).copy(alpha = 0.86f))
             .background(Brush.horizontalGradient(listOf(primaryGlow, secondaryGlow)))
             .clickable(interactionSource = capsuleSource, indication = null) { PlayerSheet.show() }
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -184,7 +182,7 @@ fun ImmersiveMiniPlayer(modifier: Modifier = Modifier) {
                     Text(
                         text = singer,
                         style = Immersive.Subhead.copy(lineHeight = 16.sp),
-                        color = miniTint.copy(alpha = 0.80f),
+                        color = Immersive.Text.copy(alpha = 0.62f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.titleMarquee(iterations = 1),

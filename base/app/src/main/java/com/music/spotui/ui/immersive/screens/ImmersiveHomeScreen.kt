@@ -66,7 +66,6 @@ import com.music.spotui.ui.components.prefetchHomeShortcuts
 import com.music.spotui.ui.components.pressHint
 import com.music.spotui.ui.immersive.Immersive
 import com.music.spotui.ui.immersive.components.ImmersiveCover
-import com.music.spotui.ui.immersive.components.ImmersiveLargeAlbumCard
 import com.music.spotui.ui.immersive.components.ImmersiveMessageState
 import com.music.spotui.ui.immersive.components.ImmersiveShelf
 import com.music.spotui.ui.immersive.components.ImmersiveShelfCard
@@ -346,7 +345,9 @@ private fun HeroSection(navController: NavController, section: HomeSection, play
                     val item = section.items[i]
                     // One lambda per card, so the press hint's pointer input is not restarted by a recomposition.
                     val hint = remember(item) { { prefetchHomeItem(item) } }
-                    ImmersiveLargeAlbumCard(
+                    // Apple-sized: square artwork with the title and show/artist below it,
+                    // not a near-full-width poster with the caption over the cover.
+                    ImmersiveShelfCard(
                         title = item.name,
                         subtitle = item.cardSubtitle(),
                         imageUrl = item.imageUrl,
@@ -354,6 +355,9 @@ private fun HeroSection(navController: NavController, section: HomeSection, play
                         onLongClick = { onMenu(item) },
                         modifier = Modifier.width(cardWidth).pressHint(hint),
                         playing = item.isPlayingIn(playingContext.value),
+                        badge = if (item is HomeItem.Show && !item.isEpisode) ({
+                            com.music.spotui.ui.components.NewEpisodeDot(item.id, Immersive.Accent, Modifier.align(Alignment.TopEnd).padding(8.dp))
+                        }) else null,
                     )
                 }
             }
@@ -404,7 +408,7 @@ internal fun ShortcutGrid(navController: NavController, items: List<HomeItem>, p
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .weight(1f)
-                            .height(56.dp)
+                            .height(60.dp)
                             .pressHint { prefetchHomeItem(item) }
                             .immersiveClickable(onClick = { onHomeItemClick(navController, item) }, onLongClick = onMenu?.let { menu -> { menu(item) } })
                             .clip(Immersive.CoverMedium)
@@ -412,7 +416,7 @@ internal fun ShortcutGrid(navController: NavController, items: List<HomeItem>, p
                     ) {
                         ImmersiveCover(
                             url = item.imageUrl,
-                            modifier = Modifier.size(56.dp),
+                            modifier = Modifier.size(60.dp),
                             shape = Immersive.CoverMedium,
                             border = false,
                         )
@@ -427,6 +431,11 @@ internal fun ShortcutGrid(navController: NavController, items: List<HomeItem>, p
                             ),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                            // A long single word (Lieblingssongs) shrinks to fit instead of
+                            // breaking mid-word across the two lines.
+                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                                minFontSize = 11.sp, maxFontSize = 15.sp, stepSize = 0.5.sp,
+                            ),
                             modifier = Modifier.padding(horizontal = 10.dp).weight(1f),
                         )
                         if (item.providerUri() in pinned) androidx.compose.material3.Icon(
