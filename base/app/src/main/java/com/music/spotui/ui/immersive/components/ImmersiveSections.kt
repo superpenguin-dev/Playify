@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.myspoti.engine.R
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
@@ -57,10 +58,10 @@ import com.music.spotui.ui.immersive.Immersive
 val ImmersiveShelfCardWidth = 150.dp
 
 /** Share of the row a lead-shelf card takes: two cards with the next peeking in, Apple-style. */
-private const val HERO_CARD_FRACTION = 0.52f
+private const val HERO_CARD_FRACTION = 0.42f
 
 /** How wide a lead-shelf card is ever allowed to get. */
-private val HERO_CARD_MAX_WIDTH = 220.dp
+private val HERO_CARD_MAX_WIDTH = 160.dp
 
 /** A lead-shelf card's proportions: square artwork, caption below it. */
 const val ImmersiveHeroCardRatio = 1f
@@ -94,7 +95,7 @@ fun SectionHeader(
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = Immersive.Title,
+                style = Immersive.Title.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

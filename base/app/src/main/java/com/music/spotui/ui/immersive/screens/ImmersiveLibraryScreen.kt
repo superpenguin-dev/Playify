@@ -20,6 +20,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -298,7 +299,7 @@ fun ImmersiveLibraryScreen(navController: NavController) {
                     searchActive = !searchActive
                     if (!searchActive) searchQuery = ""
                 },
-                tint = if (searchActive) Immersive.Accent else Immersive.Text,
+                tint = if (searchActive) Immersive.Text else Immersive.Text.copy(alpha = 0.65f),
             )
             // The whole 44 dp slot takes the tap, not only the 36 dp disc in it.
             Box(
@@ -425,7 +426,13 @@ private fun LibraryHeader(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.immersiveClickable(onClick = onSort).padding(vertical = 6.dp),
+                modifier = Modifier
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(percent = 50))
+                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f))
+                    .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f),
+                        androidx.compose.foundation.shape.RoundedCornerShape(percent = 50))
+                    .immersiveClickable(onClick = onSort)
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
             ) {
                 Icon(Icons.Rounded.SwapVert, contentDescription = null, tint = Immersive.Text, modifier = Modifier.size(18.dp))
                 Text(
@@ -440,10 +447,12 @@ private fun LibraryHeader(
                 contentDescription = stringResource(if (gridView) R.string.list_view else R.string.grid_view),
                 tint = Immersive.Text,
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
+                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f))
+                    .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f), CircleShape)
                     .clickable(onClick = onToggleGrid)
-                    .padding(7.dp),
+                    .padding(9.dp),
             )
         }
         AnimatedVisibility(
@@ -653,11 +662,11 @@ internal fun LibraryList(
                             .immersiveClickable(onClick = { navController.navigate(artistRoute(artist.name, artist.id)) }, pressedScale = 0.98f)
                             .padding(horizontal = Immersive.Gutter, vertical = 4.dp),
                     ) {
-                        ImmersiveCover(artist.coverUri, Modifier.size(52.dp), CircleShape)
+                        ImmersiveCover(artist.coverUri, Modifier.size(56.dp), CircleShape)
                         Column(Modifier.padding(start = 14.dp)) {
                             Text(
                                 text = artist.name,
-                                style = Immersive.Body.copy(fontWeight = FontWeight.Medium),
+                                style = Immersive.Body.copy(fontWeight = FontWeight.SemiBold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -685,21 +694,22 @@ internal fun LibraryList(
 /** One row of the library: a cover, the name, the creator or kind, a pin mark and the menu. */
 @Composable
 private fun LibraryEntryRow(entry: LibraryEntry, onMenu: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Immersive.Gutter, vertical = 4.dp),
+            .padding(horizontal = Immersive.Gutter, vertical = 6.dp),
     ) {
         val shape = Immersive.CoverSmall
         LibraryEntryCover(
             entry,
-            Modifier.size(52.dp).clip(shape).background(Immersive.Raised).immersiveThumbnailBorder(shape),
+            Modifier.size(56.dp).clip(shape).background(Immersive.Raised).immersiveThumbnailBorder(shape),
         )
         Column(modifier = Modifier.padding(start = 14.dp).weight(1f)) {
             Text(
                 text = entry.name,
-                style = Immersive.Body.copy(fontWeight = FontWeight.Medium),
+                style = Immersive.Body.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -714,6 +724,12 @@ private fun LibraryEntryRow(entry: LibraryEntry, onMenu: () -> Unit, modifier: M
             }
         }
         if (entry.uri.isNotBlank()) ImmersiveMoreButton(onClick = onMenu)
+    }
+    // Apple's hairline, inset to the text rather than running under the cover.
+    androidx.compose.material3.HorizontalDivider(
+        color = Immersive.Separator,
+        modifier = Modifier.padding(start = Immersive.Gutter + 70.dp, end = Immersive.Gutter),
+    )
     }
 }
 

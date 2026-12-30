@@ -191,10 +191,10 @@ private const val THIN_DP = 56f
 private const val LARGE_DP = 200f
 
 /** The glass's own body over the refracted page: dark, so white text holds on any artwork. */
-internal val GlassTint = Color(0xFF1C1C22).copy(alpha = 0.42f)
+internal val GlassTint = Color(0xFF1C1C22).copy(alpha = 0.62f)
 
 /** Alpha of the body on large glass: more opaque, there is text on it. */
-private const val LARGE_TINT_ALPHA = 0.60f
+private const val LARGE_TINT_ALPHA = 0.72f
 
 private val GlassShadow = Shadow(radius = 18.dp, color = Color.Black.copy(alpha = 0.22f))
 private val GlassShadowProvider: () -> Shadow = { GlassShadow }
@@ -207,7 +207,7 @@ private val RectangleShapeProvider: () -> Shape = { androidx.compose.ui.graphics
 
 /** How much the lens bulges while the glass is pressed (fraction of its refraction). */
 private const val GLASS_BRIGHTNESS = -0.03f
-private const val GLASS_SATURATION = 1.6f
+private const val GLASS_SATURATION = 1.15f
 private val GlassColorFilter = colorControlsColorFilter(brightness = GLASS_BRIGHTNESS, saturation = GLASS_SATURATION)
 
 private const val PRESS_BULGE = 0.35f
@@ -254,7 +254,7 @@ internal fun Modifier.immersiveLiquidGlass(
             val k = GLASS_RESOLUTION_SCALE
             val minDp = size.minDimension / k / density
             val depth = ((minDp - THIN_DP) / (LARGE_DP - THIN_DP)).coerceIn(0f, 1f)
-            val blurPx = mix(3.5f, 14f, depth) * density * k
+            val blurPx = mix(7f, 16f, depth) * density * k
             if (bend) {
                 // Thin bars/pills fold their light blur into the lens shader (1 pass instead of 3-4 FBOs);
                 // large sheets keep the deeper chained Gaussian blur so dense text stays legible.
@@ -264,13 +264,13 @@ internal fun Modifier.immersiveLiquidGlass(
                 }
                 val bulge = 1f + PRESS_BULGE * (press?.invoke() ?: 0f)
                 val height = mix((minDp * 0.42f).coerceAtMost(22f), 30f, depth)
-                val amount = height * mix(1.7f, 1.2f, depth) * bulge
+                val amount = height * mix(0.55f, 0.45f, depth) * bulge
                 // Vibrancy, and a touch darker so a bright cover behind never washes the text out.
                 lens(
                     refractionHeight = height * density * k,
                     refractionAmount = amount * density * k,
                     depthEffect = true,
-                    chromaticAberration = true,
+                    chromaticAberration = false,
                     brightness = GLASS_BRIGHTNESS,
                     saturation = GLASS_SATURATION,
                     blurRadius = if (inlineBlur) blurPx * INLINE_BLUR_SPREAD else 0f,

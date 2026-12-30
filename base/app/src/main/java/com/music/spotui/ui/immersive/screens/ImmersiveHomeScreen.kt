@@ -8,6 +8,7 @@ package com.music.spotui.ui.immersive.screens
 import com.music.spotui.ui.immersive.shell.immersiveHazeSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import com.music.spotui.ui.components.arrivingRow
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -391,57 +392,48 @@ private fun ShelfSection(navController: NavController, section: HomeSection, pla
     }
 }
 
-/** The two-column shortcuts the web home starts with: a small cover and a name on a raised tile. */
+/** The shortcuts the web home starts with, as Apple Music cards: square artwork, title below. */
 @Composable
 internal fun ShortcutGrid(navController: NavController, items: List<HomeItem>, playingContext: State<String>, pinned: Set<String> = emptySet(), onMenu: ((HomeItem) -> Unit)? = null) {
     Column(
         modifier = Modifier.padding(horizontal = Immersive.Gutter).padding(bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        // Large windows: more tiles per row (two on phones).
-        val cols = com.music.spotui.ui.components.windowSize().columns(2, 280.dp)
+        // Four across on phones, more on large windows.
+        val cols = com.music.spotui.ui.components.windowSize().columns(4, 110.dp)
         items.chunked(cols).forEach { rowItems ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 rowItems.forEach { item ->
                     val playing = item.isPlayingIn(playingContext.value)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
                         modifier = Modifier
                             .weight(1f)
-                            .height(60.dp)
                             .pressHint { prefetchHomeItem(item) }
-                            .immersiveClickable(onClick = { onHomeItemClick(navController, item) }, onLongClick = onMenu?.let { menu -> { menu(item) } })
-                            .clip(Immersive.CoverMedium)
-                            .background(Immersive.Raised),
+                            .immersiveClickable(onClick = { onHomeItemClick(navController, item) }, onLongClick = onMenu?.let { menu -> { menu(item) } }),
                     ) {
-                        ImmersiveCover(
-                            url = item.imageUrl,
-                            modifier = Modifier.size(60.dp),
-                            shape = Immersive.CoverMedium,
-                            border = false,
-                        )
+                        Box {
+                            ImmersiveCover(
+                                url = item.imageUrl,
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                                shape = Immersive.CoverMedium,
+                            )
+                            if (item.providerUri() in pinned) androidx.compose.material3.Icon(
+                                androidx.compose.material.icons.Icons.Rounded.PushPin,
+                                contentDescription = stringResource(R.string.ytm_pinned), tint = Immersive.Accent,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(15.dp),
+                            )
+                        }
                         Text(
                             text = item.name,
                             style = Immersive.Subhead.copy(
                                 color = if (playing) Immersive.Accent else Immersive.Text,
                                 fontWeight = FontWeight.SemiBold,
-                                lineHeight = 17.sp,
-                                // Two balanced lines rather than a lone word under the rest.
-                                lineBreak = androidx.compose.ui.text.style.LineBreak.Heading,
+                                fontSize = 13.sp,
+                                lineHeight = 16.sp,
                             ),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            // A long single word (Lieblingssongs) shrinks to fit instead of
-                            // breaking mid-word across the two lines.
-                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
-                                minFontSize = 11.sp, maxFontSize = 15.sp, stepSize = 0.5.sp,
-                            ),
-                            modifier = Modifier.padding(horizontal = 10.dp).weight(1f),
-                        )
-                        if (item.providerUri() in pinned) androidx.compose.material3.Icon(
-                            androidx.compose.material.icons.Icons.Rounded.PushPin,
-                            contentDescription = stringResource(R.string.ytm_pinned), tint = Immersive.Accent,
-                            modifier = Modifier.padding(end = 10.dp).size(15.dp),
+                            modifier = Modifier.padding(top = 7.dp),
                         )
                     }
                 }
