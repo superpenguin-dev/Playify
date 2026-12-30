@@ -286,7 +286,7 @@ fun ImmersiveLibraryScreen(navController: NavController) {
         }
       }
         val collapse = if (gridView && !loading) gridCollapse(gridState) else rememberTopBarCollapse(listState)
-        ImmersiveTopBar(title, collapse) {
+        ImmersiveTopBar(title, collapse, titleAtStart = true) {
             ImmersiveBarAction(
                 Icons.Rounded.Add,
                 stringResource(R.string.create_playlist_content_description),

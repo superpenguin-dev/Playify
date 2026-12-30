@@ -169,6 +169,7 @@ fun ImmersiveTopBar(
     title: String,
     collapse: () -> Float,
     modifier: Modifier = Modifier,
+    titleAtStart: Boolean = false,
     onBack: (() -> Unit)? = null,
     hazeState: HazeState? = LocalImmersiveHaze.current,
     actions: (@Composable RowScope.() -> Unit)? = null,
@@ -257,7 +258,7 @@ fun ImmersiveTopBar(
             layout(width, height) {
                 // On the bar's centre while the title fits between equal insets; a longer one moves
                 // towards the roomier end just enough to keep clear of the other, truncating at worst.
-                val centred = (width - text.width) / 2
+                val centred = if (titleAtStart) start else (width - text.width) / 2
                 val x = centred.coerceIn(start, (width - end - text.width).coerceAtLeast(start))
                 text.placeRelative(x, (height - text.height) / 2)
                 back?.placeRelative(0, (height - back.height) / 2)
