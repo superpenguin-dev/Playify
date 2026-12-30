@@ -60,8 +60,8 @@ object Immersive {
 
     val Accent: Color get() = com.music.spotui.extensions.ExtensionLook.color(app.myspoti.extensions.UiStyle.ACCENT)
         ?: com.music.spotui.data.api.SupportReminder.run { if (immersiveAccentChosen) immersiveAccent.color else (trackAccent ?: Color(0xFFFF4F7B)) }
-    val GlassFill: Color get() = if (Light) Color(0xFFF2F2F7).copy(alpha = 0.92f) else Color(0xFF2C2C34).copy(alpha = 0.88f)
-    val GlassEdge: Color get() = if (Light) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.12f)
+    val GlassFill: Color get() = if (Light) Color(0xFFF2F2F7).copy(alpha = 0.60f) else Color(0xFF2C2C34).copy(alpha = 0.55f)
+    val GlassEdge: Color get() = if (Light) Color.Black.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.20f)
     /** The red of a destructive swipe, menu entry or confirmation (Leave, Remove, an error). */
     val Destructive = Color(0xFFFF453A)
 

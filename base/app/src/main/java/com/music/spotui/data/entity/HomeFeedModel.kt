@@ -64,6 +64,43 @@ fun List<HomeSection>.filterHomeShows(hidePodcasts: Boolean, hideAudiobooks: Boo
         })
     }.filter { it.items.isNotEmpty() }
 
+/**
+ * The "All" home feed, music first: every shelf is music, podcasts (shows and episodes,
+ * never audiobooks) are gathered into exactly one row, and the lead carousel — the big
+ * Top Picks cards — carries only playlists and albums, never single songs. A lead shelf
+ * of songs keeps its place as a normal shelf below; the first shelf holding playlists or
+ * albums is promoted to the lead with only those items.
+ */
+fun List<HomeSection>.musicFirstHome(podcastTitle: String): List<HomeSection> {
+    fun HomeItem.isAudiobook() = this is HomeItem.Show &&
+        (uri.startsWith("spotify:audiobook:") || uri.startsWith("spotify:chapter:"))
+    val podcasts = flatMap { it.items }
+        .filterIsInstance<HomeItem.Show>()
+        .filterNot { it.isAudiobook() }
+        .distinctBy { it.providerUri() + it.isEpisode }
+        .take(12)
+    val music = map { s -> s.copy(items = s.items.filterNot { it is HomeItem.Show }) }
+        .filter { it.items.isNotEmpty() }
+    val grid = music.firstOrNull()?.takeIf { it.title.isBlank() && !it.speedDial }
+    val shelves = music.filter { it !== grid }
+    val heroIndex = shelves.indexOfFirst { s -> s.items.any { it is HomeItem.Album || it is HomeItem.Playlist } }
+    val ordered = if (heroIndex < 0) shelves else {
+        val source = shelves[heroIndex]
+        val hero = source.copy(items = source.items.filter { it is HomeItem.Album || it is HomeItem.Playlist })
+        val rest = source.items.filterNot { it is HomeItem.Album || it is HomeItem.Playlist }
+        // The promoted shelf's songs/artists stay reachable in its old place, below.
+        val others = shelves.mapIndexedNotNull { i, s ->
+            if (i != heroIndex) s else rest.takeIf { it.isNotEmpty() }?.let { source.copy(items = it) }
+        }
+        listOf(hero) + others
+    }
+    val podcastRow = podcasts.takeIf { it.isNotEmpty() }?.let { HomeSection(podcastTitle, it) }
+    // After the lead carousel (the shortcuts sit between it and this row on screen).
+    val withPodcasts = if (podcastRow == null) ordered
+        else ordered.toMutableList().apply { add(minOf(1, size), podcastRow) }
+    return listOfNotNull(grid) + withPodcasts
+}
+
 /** The shelves without Spotify's DJ (a playlist card named "DJ"); a shelf left empty goes. */
 fun List<HomeSection>.withoutDj(): List<HomeSection> =
     map { s -> s.copy(items = s.items.filterNot { it is HomeItem.Playlist && (it.id == DJ_PLAYLIST_ID || it.name.trim().equals("DJ", ignoreCase = true)) }) }

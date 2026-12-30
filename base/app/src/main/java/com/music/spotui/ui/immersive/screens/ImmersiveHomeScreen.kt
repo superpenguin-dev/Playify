@@ -57,6 +57,7 @@ import com.music.spotui.data.entity.HomeItem
 import com.music.spotui.data.entity.HomeSection
 import com.music.spotui.data.entity.providerUri
 import com.music.spotui.data.entity.homeShortcuts
+import com.music.spotui.data.entity.musicFirstHome
 import com.music.spotui.data.entity.withoutDj
 import com.music.spotui.data.entity.withoutPodcastShows
 import com.music.spotui.di.Graph
@@ -144,9 +145,13 @@ fun ImmersiveHomeScreen(navController: NavController) {
             homeViewModel.selectFacet("")
         }
     }
-    val sections = remember(feed, hideDj, podcastsShown, audiobooksShown) {
+    val podcastTitle = stringResource(R.string.ad_category_title_podcasts)
+    val sections = remember(feed, hideDj, podcastsShown, audiobooksShown, facet, podcastTitle) {
         val all = feed?.sections.orEmpty().withoutPodcastShows()
-        if (hideDj && feed?.provider == "spotify") all.withoutDj() else all
+        val cleaned = if (hideDj && feed?.provider == "spotify") all.withoutDj() else all
+        // "All" is music first: one podcast row, big lead cards only playlists/albums.
+        // The Music/Podcasts/Audiobooks chips keep their own feeds untouched.
+        if (facet.isEmpty() && feed?.provider == "spotify") cleaned.musicFirstHome(podcastTitle) else cleaned
     }
     // Only the untitled section the web home starts with is a shortcut grid; a titled lead
     // section is a carousel like any other. For YouTube Music, keep the lead titled shelf

@@ -68,13 +68,13 @@ fun rememberImmersiveHazeState(): HazeState = remember { HazeState() }
 /** Lightweight single-pass translucent surface used when [LocalLiteGlass] bypasses live shaders. */
 internal val LiteGlassBrush: Brush = Brush.verticalGradient(
     listOf(
-        Color(0xFF282830).copy(alpha = 0.90f),
-        Color(0xFF1A1A20).copy(alpha = 0.94f),
+        Color(0xFF282830).copy(alpha = 0.72f),
+        Color(0xFF1A1A20).copy(alpha = 0.78f),
     ),
 )
 
 /** Subtle rim border paired with [LiteGlassBrush] so floating controls stay legible over artwork. */
-internal val LiteGlassEdge: Color = Color.White.copy(alpha = 0.14f)
+internal val LiteGlassEdge: Color = Color.White.copy(alpha = 0.20f)
 
 @Composable
 fun Modifier.immersiveHazeSource(
