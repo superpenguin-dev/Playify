@@ -7,6 +7,12 @@ package com.music.spotui.ui.immersive.screens
 
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -58,6 +64,7 @@ import app.myspoti.engine.R
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.music.spotui.data.entity.AlbumsModel
+import com.music.spotui.data.entity.ArtistOverviewModel
 import com.music.spotui.data.entity.SongsModel
 import com.music.spotui.ui.components.spotifyImageUrl
 import com.music.spotui.ui.immersive.Immersive
@@ -354,6 +361,66 @@ internal fun ArtistLikedRow(title: String, subtitle: String, onClick: () -> Unit
         Column(Modifier.weight(1f)) {
             Text(text = title, style = Immersive.Body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), maxLines = 1)
             Text(text = subtitle, style = Immersive.Subhead, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** The info button's sheet: verified, listeners, the biography, and Shuffle play. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+internal fun ArtistInfoSheet(
+    overview: ArtistOverviewModel,
+    displayName: String,
+    onShuffle: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    com.music.spotui.ui.immersive.sheets.ImmersiveGlassSheet(
+        onDismiss,
+        androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Immersive.Gutter)
+                .padding(bottom = 28.dp),
+        ) {
+            Text(displayName, style = Immersive.Title)
+            if (overview.verified) Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 6.dp),
+            ) {
+                Icon(Icons.Rounded.Verified, contentDescription = null, tint = Immersive.Accent, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.verified_artist), style = Immersive.Subhead.copy(color = Immersive.Text, fontWeight = FontWeight.SemiBold))
+            }
+            overview.monthlyListeners?.let {
+                val compact = android.icu.text.CompactDecimalFormat
+                    .getInstance(java.util.Locale.US, android.icu.text.CompactDecimalFormat.CompactStyle.SHORT)
+                    .format(it)
+                Text(stringResource(R.string.monthly_listeners_text, compact), style = Immersive.Subhead, modifier = Modifier.padding(top = 4.dp))
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(top = 18.dp)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(Color.White)
+                    .clickable(onClick = onShuffle)
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+            ) {
+                Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.Black, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.immersive_shell_shuffle),
+                    style = Immersive.Body.copy(color = Color.Black, fontWeight = FontWeight.SemiBold),
+                )
+            }
+            if (!overview.biography.isNullOrBlank()) {
+                Spacer(Modifier.height(20.dp))
+                ImmersiveAboutText(overview.biography.orEmpty())
+            }
         }
     }
 }
