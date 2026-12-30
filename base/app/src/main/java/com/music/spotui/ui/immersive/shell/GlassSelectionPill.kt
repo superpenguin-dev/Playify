@@ -601,6 +601,7 @@ internal fun GlassSelectionPill(
                     refractionHeight = LENS_HEIGHT.toPx() * motion.glassPresence,
                     refractionAmount = LENS_AMOUNT.toPx() * motion.material,
                     chromaticAberration = true,
+                    chromaticAberrationStrength = 0.08f,
                 )
             }
         }
@@ -630,7 +631,7 @@ internal fun GlassSelectionPill(
 }
 
 private val LENS_HEIGHT = 12.dp
-private val LENS_AMOUNT = 14.dp
+private val LENS_AMOUNT = 9.dp
 
 private val PILL_SHADOW = Shadow(
     radius = 12.dp,
