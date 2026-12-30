@@ -474,28 +474,38 @@ private fun TransportButton(icon: ImageVector, contentDescription: String, size:
     }
 }
 
-/** The speed, in a capsule: a tap opens the speeds. */
+/**
+ * The speed, on the same round disc as the music player's lyrics button
+ * (same size, glass tint and label colour), so the bottom-left control
+ * looks the same in both players: a tap opens the speeds.
+ */
 @Composable
 private fun SpeedChip(label: String, onClick: () -> Unit) {
+    val changed = SongPlayer.speed.value != 1.0
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .height(BOTTOM_GLYPH_SIZE)
+            .size(BOTTOM_GLYPH_SIZE)
             .clip(CircleShape)
-            .background(LocalPlayerTint.current.copy(alpha = 0.12f))
+            .background(if (changed) LocalPlayerTint.current.copy(alpha = 0.20f) else Color.Transparent)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 Haptics.click()
                 onClick()
-            }
-            .padding(horizontal = 16.dp),
+            },
     ) {
-        Text(label, style = Immersive.Subhead.copy(fontWeight = FontWeight.Bold), color = LocalPlayerTint.current, maxLines = 1)
+        Text(
+            label,
+            style = Immersive.Subhead.copy(fontWeight = FontWeight.Bold),
+            color = LocalPlayerTint.current.copy(alpha = if (changed) 1f else 0.84f),
+            maxLines = 1,
+        )
     }
 }
 
 private val BOTTOM_GLYPH_SIZE = 44.dp
 
-/** One of the bottom row's round glyphs; lit while what it controls is on (a sleep timer, another device). */
+/** One of the bottom row's round glyphs, drawn exactly as the music player's lyrics button
+ * (44 dp disc, 25 dp glyph, tint at 84%, lit disc while what it controls is on). */
 @Composable
 private fun BottomGlyph(icon: ImageVector, contentDescription: String, onClick: () -> Unit, highlighted: Boolean = false) {
     Box(
@@ -513,8 +523,8 @@ private fun BottomGlyph(icon: ImageVector, contentDescription: String, onClick: 
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = LocalPlayerTint.current.copy(alpha = if (highlighted) 1f else 0.75f),
-            modifier = Modifier.size(26.dp),
+            tint = LocalPlayerTint.current.copy(alpha = if (highlighted) 1f else 0.84f),
+            modifier = Modifier.size(25.dp),
         )
     }
 }

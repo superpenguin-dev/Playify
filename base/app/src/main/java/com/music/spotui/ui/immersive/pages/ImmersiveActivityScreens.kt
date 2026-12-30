@@ -5,33 +5,27 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -62,9 +57,13 @@ import app.myspoti.host.android.MyspotiRuntime
 import com.music.spotui.data.local.LocalMusic
 import com.music.spotui.data.local.LocalMusicCollections
 import com.music.spotui.data.local.LocalTrack
+import com.music.spotui.data.entity.ContextPageModel
 import com.music.spotui.di.LocalPlayer
+import com.music.spotui.di.Palette
 import com.music.spotui.di.SongPlayer
+import com.music.spotui.ui.components.ApplePageHeader
 import com.music.spotui.ui.components.EpisodeDownloadButton
+import com.music.spotui.ui.components.applePageBackground
 import com.music.spotui.ui.components.EpisodeOptionsSheet
 import com.music.spotui.ui.components.episodeClock
 import com.music.spotui.ui.components.episodeDateLabel
@@ -84,6 +83,10 @@ import com.music.spotui.ui.immersive.components.SectionHeader
 import com.music.spotui.ui.immersive.components.immersiveClickable
 import com.music.spotui.ui.immersive.components.immersiveSongListSkeleton
 import com.music.spotui.ui.immersive.motion.immersiveItemPlacement
+import com.music.spotui.ui.immersive.podcast.ImmersiveOverscrollHost
+import com.music.spotui.ui.immersive.podcast.rememberHeaderCollapse
+import com.music.spotui.ui.immersive.shell.ImmersiveTopBar
+import com.music.spotui.ui.immersive.shell.immersiveHazeSource
 import com.music.spotui.ui.immersive.shell.ImmersiveBarAction
 import com.music.spotui.ui.navigation.localAlbumRoute
 import com.music.spotui.ui.navigation.profileRoute
@@ -335,7 +338,11 @@ private fun LocalEmpty(title: String, subtitle: String, button: String?, onClick
 
 // ---------------------------------------------------------------- Episode
 
-/** One podcast episode (or book chapter) of the Immersive look; the state and actions are the Classic page's [EpisodeViewModel]. */
+/** One podcast episode (or book chapter) of the Immersive look, redesigned like the album
+ * pages: the cover full-bleed fading into its own colour,
+ * centred title and show, Play pill and save ("+"), download / share / menu as glass circles,
+ * the description on the page colour. The state and actions are the Classic page's
+ * [EpisodeViewModel]. */
 @Composable
 fun ImmersiveEpisodeScreen(navController: NavController, episodeId: String, fallbackName: String = "") {
     val vm: EpisodeViewModel = viewModel()
@@ -345,11 +352,22 @@ fun ImmersiveEpisodeScreen(navController: NavController, episodeId: String, fall
     val episode by vm.episode.collectAsState()
     val finished = vm.finished.value
     var menuOpen by remember { mutableStateOf(false) }
-    var expanded by remember { mutableStateOf(false) }
     val np by SongPlayer.nowPlaying
     val uri = if (episodeId.startsWith("spotify:")) episodeId else "spotify:episode:$episodeId"
     val playing = np.uri == uri && SongPlayer.isPlaying()
     val saved = SongPlayer.library[uri] == true
+    val cover = episode?.coverUri.orEmpty()
+    val listState = rememberLazyListState()
+
+    // The colour the whole page sits on, from the cover, as on album pages.
+    var tintTarget by remember { mutableStateOf(Palette.cachedPage(cover) ?: Color(0xFF3A3A3A)) }
+    LaunchedEffect(cover) {
+        if (cover.isNotBlank()) Palette().extractPageColorFromCoverUrl(context, cover) { tintTarget = it }
+    }
+    val tint by androidx.compose.animation.animateColorAsState(
+        tintTarget, androidx.compose.animation.core.tween(350), label = "episode tint",
+    )
+    val pageBg = applePageBackground(tint)
 
     fun play() {
         val ep = episode ?: return
@@ -362,70 +380,67 @@ fun ImmersiveEpisodeScreen(navController: NavController, episodeId: String, fall
     }
 
     val title = episode?.title?.takeIf { it.isNotBlank() } ?: fallbackName
-    ImmersivePage(title = title, onBack = { navController.popBackStack() }) {
-        item(key = "hero") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = Immersive.Gutter), horizontalAlignment = Alignment.CenterHorizontally) {
-                ImmersiveCover(episode?.coverUri, Modifier.fillMaxWidth(0.62f).aspectRatio(1f), Immersive.CoverLarge)
-                val showId = episode?.showId.orEmpty()
-                if (showId.isNotBlank()) {
-                    Text(
-                        episode?.singer.orEmpty(), style = Immersive.BodyStrong.copy(color = Immersive.Accent), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 18.dp)
-                            .immersiveClickable(onClick = { navController.navigate(showRoute(if (episode?.isChapter == true) "spotify:audiobook:$showId" else showId, episode?.singer.orEmpty())) }),
-                    )
+    ImmersiveOverscrollHost {
+        Box(Modifier.fillMaxSize().background(pageBg)) {
+            LazyColumn(
+                state = listState,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Immersive.BottomChrome),
+                modifier = Modifier.fillMaxSize().background(pageBg).immersiveHazeSource(),
+            ) {
+                item(key = "header") {
+                    val date = episodeDateLabel(episode?.releaseDate.orEmpty())
+                    val minutes = episodeMinutes(episode?.durationMs ?: 0)
+                    ApplePageHeader(
+                        p = ContextPageModel(
+                            uri = uri,
+                            type = "episode",
+                            name = title,
+                            coverUri = cover,
+                            description = episode?.description.orEmpty(),
+                            ownerName = episode?.singer.orEmpty(),
+                            metaLine = if (date.isBlank()) minutes else "$date • $minutes",
+                            tracks = listOfNotNull(episode),
+                        ),
+                        tint = tint,
+                        motionPlaying = false,
+                        isThisContext = np.uri == uri,
+                        playing = playing,
+                        shuffled = false,
+                        saved = saved,
+                        canSave = true,
+                        showShuffle = false,
+                        onPlay = { if (playing) SongPlayer.pause() else if (np.uri == uri) SongPlayer.play() else play() },
+                        onShuffle = {},
+                        onToggleSaved = { episode?.let { SongPlayer.setSaved(it.spotifyUri, !saved) } },
+                        onOwnerClick = {
+                            val showId = episode?.showId.orEmpty()
+                            if (showId.isNotBlank()) navController.navigate(
+                                showRoute(if (episode?.isChapter == true) "spotify:audiobook:$showId" else showId, episode?.singer.orEmpty()),
+                            )
+                        },
+                    ) {
+                        episode?.let { EpisodeDownloadButton(it, size = 26.dp) }
+                        ImmersiveCircleButton(Icons.Rounded.IosShare, stringResource(R.string.a11y_share), onClick = { episode?.let { shareEpisode(context, it) } })
+                        ImmersiveCircleButton(Icons.Rounded.MoreHoriz, stringResource(R.string.episode_options), onClick = { menuOpen = true })
+                    }
                 }
-                val date = episodeDateLabel(episode?.releaseDate.orEmpty())
-                val minutes = episodeMinutes(episode?.durationMs ?: 0)
-                Text(if (date.isBlank()) minutes else "$date • $minutes", style = Immersive.Subhead, modifier = Modifier.padding(top = 4.dp))
-                // Action row: save, download, share, "...", then Play.
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                ) {
-                    ImmersiveCircleButton(
-                        if (saved) Icons.Rounded.Check else Icons.Rounded.Add,
-                        stringResource(if (saved) R.string.episode_unsave else R.string.episode_save),
-                        onClick = { episode?.let { SongPlayer.setSaved(it.spotifyUri, !saved) } },
-                    )
-                    episode?.let { EpisodeDownloadButton(it, size = 26.dp) }
-                    ImmersiveCircleButton(Icons.Rounded.IosShare, stringResource(R.string.a11y_share), onClick = { episode?.let { shareEpisode(context, it) } })
-                    ImmersiveCircleButton(Icons.Rounded.MoreHoriz, stringResource(R.string.episode_options), onClick = { menuOpen = true })
-                    Spacer(Modifier.weight(1f))
-                    ImmersiveButton(
-                        stringResource(if (playing) R.string.notif_action_pause else R.string.episode_play),
-                        onClick = { if (playing) SongPlayer.pause() else play() },
-                        icon = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        filled = true,
-                    )
-                }
-            }
-        }
-        if (vm.loading.value) immersiveSongListSkeleton(count = 2, keyPrefix = "episode:loading")
-        if (vm.failed.value) item(key = "failed") { ImmersiveMessageState(stringResource(R.string.episode_not_found)) }
-        episode?.let { ep ->
-            if (ep.playedPositionMs > 0 && !finished) item(key = "remaining") {
-                Text(
-                    stringResource(R.string.episode_remaining, episodeClock(ep.durationMs - ep.playedPositionMs)),
-                    style = Immersive.Caption.copy(color = Immersive.Accent),
-                    modifier = Modifier.padding(horizontal = Immersive.Gutter, vertical = 4.dp),
-                )
-            }
-            if (ep.description.isNotBlank()) item(key = "description") {
-                Column(
-                    Modifier.fillMaxWidth().animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)).padding(Immersive.Gutter),
-                ) {
-                    Text(
-                        com.music.spotui.ui.components.rememberLinkedText(ep.description, Immersive.Accent), style = Immersive.Body.copy(color = Immersive.Text.copy(alpha = 0.8f)),
-                        maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        stringResource(if (expanded) R.string.episode_show_less else R.string.episode_show_more),
-                        style = Immersive.Subhead.copy(color = Immersive.Accent),
-                        modifier = Modifier.padding(top = 8.dp).immersiveClickable(onClick = { expanded = !expanded }),
-                    )
+                if (vm.loading.value) immersiveSongListSkeleton(count = 2, keyPrefix = "episode:loading")
+                if (vm.failed.value) item(key = "failed") { ImmersiveMessageState(stringResource(R.string.episode_not_found)) }
+                episode?.let { ep ->
+                    if (ep.playedPositionMs > 0 && !finished) item(key = "remaining") {
+                        Text(
+                            stringResource(R.string.episode_remaining, episodeClock(ep.durationMs - ep.playedPositionMs)),
+                            style = Immersive.Caption.copy(color = Immersive.Accent),
+                            modifier = Modifier.padding(horizontal = Immersive.Gutter, vertical = 4.dp),
+                        )
+                    }
                 }
             }
+            ImmersiveTopBar(
+                title = title,
+                collapse = rememberHeaderCollapse(listState),
+                onBack = { navController.popBackStack() },
+            )
         }
     }
 }

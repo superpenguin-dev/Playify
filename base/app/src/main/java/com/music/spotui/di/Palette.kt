@@ -28,6 +28,65 @@ class Palette {
         fun cachedSecond(imageUrl: String): Color? = colors["2|$imageUrl"]
         fun cachedFirst(imageUrl: String): Color? = colors["1|$imageUrl"]
         fun cachedPage(imageUrl: String): Color? = colors["4|$imageUrl"]
+        // The uniform light frame some covers carry (Heroes & Villains), as a
+        // fraction of the side, so the card can crop it away instead of
+        // showing the motif tiny inside a second white frame.
+        private val borderInsets = java.util.Collections.synchronizedMap(mutableMapOf<String, Float>())
+        fun cachedBorderInset(imageUrl: String): Float? = borderInsets[imageUrl]
+
+        /**
+         * The inset of a uniform light frame around a cover, as a fraction of
+         * the side (0 = none). [light] marks the near-white, near-neutral
+         * pixels of a small square sample. A frame is only a frame when all
+         * four sides start with solid light runs of a similar depth: a white
+         * backdrop the motif reaches into (Bad, Lust for Life) breaks the
+         * runs and stays uncropped.
+         */
+        internal fun lightBorderInset(light: List<List<Boolean>>): Float {
+            val n = light.size
+            if (n < 16 || light.any { it.size != n }) return 0f
+            fun rowRun(fromTop: Boolean): Int {
+                var run = 0
+                while (run < n / 3) {
+                    val row = light[if (fromTop) run else n - 1 - run]
+                    if (row.count { it } < n * 0.97f) break
+                    run++
+                }
+                return run
+            }
+            fun colRun(fromLeft: Boolean): Int {
+                var run = 0
+                while (run < n / 3) {
+                    val col = if (fromLeft) run else n - 1 - run
+                    if (light.count { it[col] } < n * 0.97f) break
+                    run++
+                }
+                return run
+            }
+            val runs = listOf(rowRun(true), rowRun(false), colRun(true), colRun(false))
+            val inset = runs.min()
+            // A real frame is a few percent deep on every side and roughly
+            // even; a sliver on one side is the artwork, not a frame.
+            if (inset < n * 0.04f || runs.max() > inset * 1.8f + 2) return 0f
+            return (inset.toFloat() / n).coerceAtMost(0.22f)
+        }
+
+        /** [lightBorderInset] of a decoded cover, sampled on a 64×64 grid. */
+        internal fun lightBorderInset(bitmap: Bitmap): Float {
+            val n = 64
+            val small = Bitmap.createScaledBitmap(bitmap, n, n, true)
+            val pixels = IntArray(n * n)
+            small.getPixels(pixels, 0, n, 0, 0, n, n)
+            if (small !== bitmap) small.recycle()
+            val light = List(n) { y ->
+                List(n) { x ->
+                    val c = Color(pixels[y * n + x] or (0xFF shl 24))
+                    val (_, s, l) = hslOf(c)
+                    l >= 0.90f && s <= 0.14f
+                }
+            }
+            return lightBorderInset(light)
+        }
 
         /** Hue (degrees), saturation and lightness of a colour, each saturation/lightness 0..1. */
         internal fun hslOf(c: Color): Triple<Float, Float, Float> {
@@ -226,6 +285,7 @@ class Palette {
             .disallowHardwareConfig()
             .into(object : CustomTarget<Bitmap>() {
                 override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                    borderInsets[imageUrl] = lightBorderInset(resource)
                     Palette.from(resource).resizeBitmapArea(50 * 50).generate { palette ->
                         val swatches = palette?.swatches.orEmpty()
                             .map { Color(it.rgb or (0xFF shl 24)) to it.population }
@@ -239,6 +299,25 @@ class Palette {
                 override fun onLoadCleared(placeholder: Drawable?) {}
 
                 override fun onLoadFailed(errorDrawable: Drawable?) { onColorExtracted(NEUTRAL) }
+            })
+    }
+
+    /** The cover's light-frame inset ([lightBorderInset]), for the card crop. */
+    fun extractBorderInset(context: Context, imageUrl: String, onInset: (Float) -> Unit) {
+        borderInsets[imageUrl]?.let { onInset(it); return }
+        Glide.with(context)
+            .asBitmap()
+            .load(imageUrl)
+            .override(COVER_DECODE_PX, COVER_DECODE_PX)
+            .disallowHardwareConfig()
+            .into(object : CustomTarget<Bitmap>() {
+                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                    val inset = lightBorderInset(resource)
+                    borderInsets[imageUrl] = inset; onInset(inset)
+                }
+
+                override fun onLoadCleared(placeholder: Drawable?) {}
+                override fun onLoadFailed(errorDrawable: Drawable?) { onInset(0f) }
             })
     }
 }

@@ -1,5 +1,7 @@
 package com.music.spotui.ui.immersive.podcast
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,15 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Podcasts
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -34,44 +31,44 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import app.myspoti.engine.R
 import com.music.spotui.data.api.Response
+import com.music.spotui.data.entity.ContextPageModel
 import com.music.spotui.data.entity.SongsModel
 import com.music.spotui.di.Haptics
+import com.music.spotui.di.Palette
 import com.music.spotui.di.SongPlayer
 import com.music.spotui.data.preferences.EpisodeFilter
 import com.music.spotui.ui.components.EpisodeOptionsSheet
+import com.music.spotui.ui.components.ApplePageHeader
+import com.music.spotui.ui.components.applePageBackground
 import com.music.spotui.ui.components.episodeFilterLabel
 import com.music.spotui.ui.immersive.Immersive
-import com.music.spotui.ui.immersive.components.ImmersiveButton
-import com.music.spotui.ui.immersive.components.ImmersiveCover
 import com.music.spotui.ui.immersive.components.ImmersiveMessageState
 import com.music.spotui.ui.immersive.components.immersiveClickable
 import com.music.spotui.ui.immersive.components.immersiveSongListSkeleton
-import com.music.spotui.ui.immersive.screens.ImmersiveAboutText
 import com.music.spotui.ui.immersive.screens.ImmersiveChip
 import com.music.spotui.ui.immersive.screens.ImmersiveChipRow
 import com.music.spotui.ui.immersive.shell.ImmersiveTopBar
 import com.music.spotui.ui.immersive.shell.immersiveHazeSource
-import com.music.spotui.ui.immersive.shell.immersiveTopContentPadding
 import com.music.spotui.ui.navigation.episodeRoute
 import com.music.spotui.ui.viewmodel.ShowViewModel
 
-private val ShowCover = 208.dp
-
 /**
- * A show (or audiobook) page in the Immersive look: the cover on a wash of its own colour, the
- * name, who makes it, the rating and Follow; then Episodes (or Chapters) and About as pills, the
- * sort order, and the episodes with their own play, download and menu controls. Same
- * [ShowViewModel] and actions as the Classic show page.
+ * A show (or audiobook) page in the Immersive look, redesigned like the album
+ * pages: the cover full-bleed fading into
+ * its own colour, centred name and byline, shuffle / Play pill / Follow ("+"),
+ * the description, then Episodes (or Chapters) and About as pills, the sort
+ * order, and the episodes on the page colour. Same [ShowViewModel] and actions
+ * as the Classic show page.
  */
 @Composable
 fun ImmersiveShowScreen(navController: NavController, showId: String, showName: String = "") {
@@ -92,6 +89,16 @@ fun ImmersiveShowScreen(navController: NavController, showId: String, showName: 
     var menuSong by remember { mutableStateOf<SongsModel?>(null) }
     val np by SongPlayer.nowPlaying
     val listState = rememberLazyListState()
+
+    // The colour the whole page sits on, from the cover, as on album pages.
+    var tintTarget by remember { mutableStateOf(Palette.cachedPage(cover) ?: Color(0xFF3A3A3A)) }
+    LaunchedEffect(cover) {
+        if (cover.isNotBlank()) Palette().extractPageColorFromCoverUrl(context, cover) { tintTarget = it }
+    }
+    val tint by animateColorAsState(tintTarget, tween(350), label = "show tint")
+    val pageBg = applePageBackground(tint)
+    val contextUri = page?.contextUri?.ifBlank { null } ?: "spotify:show:$showId"
+    val isThisShow = np.contextUri == contextUri
 
     fun playAt(index: Int) {
         val song = items.getOrNull(index) ?: return
@@ -120,22 +127,56 @@ fun ImmersiveShowScreen(navController: NavController, showId: String, showName: 
     }
 
     ImmersiveOverscrollHost {
-        Box(Modifier.fillMaxSize().background(Immersive.PageFill)) {
+        Box(Modifier.fillMaxSize().background(pageBg)) {
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(bottom = Immersive.BottomChrome),
-                modifier = Modifier.fillMaxSize().immersiveHazeSource(),
+                modifier = Modifier.fillMaxSize().background(pageBg).immersiveHazeSource(),
             ) {
                 item(key = "header") {
-                    ShowHeader(
-                        show = show,
-                        name = displayName,
-                        cover = cover,
-                        following = vm.following.value,
-                        onFollow = { on ->
+                    val authors = show?.authors.orEmpty().joinToString(", ")
+                    val byline = when {
+                        authors.isNotBlank() -> stringResource(R.string.show_authors, authors)
+                        show != null && show.publisher.isNotBlank() -> show.publisher
+                        else -> ""
+                    }
+                    val rating = show?.rating ?: 0.0
+                    ApplePageHeader(
+                        p = ContextPageModel(
+                            uri = contextUri,
+                            type = "show",
+                            name = displayName,
+                            coverUri = cover,
+                            description = show?.description.orEmpty(),
+                            ownerName = byline,
+                            metaLine = if (rating > 0.0) {
+                                "★ " + String.format(java.util.Locale.getDefault(), "%.1f", rating)
+                            } else "",
+                            tracks = items,
+                        ),
+                        tint = tint,
+                        motionPlaying = false,
+                        isThisContext = isThisShow,
+                        playing = SongPlayer.isPlaying(),
+                        shuffled = false,
+                        saved = vm.following.value,
+                        canSave = true,
+                        onPlay = {
+                            when {
+                                isThisShow && SongPlayer.isPlaying() -> SongPlayer.pause()
+                                isThisShow -> SongPlayer.play()
+                                rows.isNotEmpty() -> playAt(items.indexOfFirst { it.url == rows.first().url })
+                            }
+                        },
+                        onShuffle = {
+                            if (rows.isNotEmpty()) playAt(items.indexOfFirst { it.url == rows.random().url })
+                        },
+                        onToggleSaved = {
+                            val on = !vm.following.value
                             Haptics.toggle(on)
                             vm.setFollow(showId, on)
                         },
+                        onOwnerClick = {},
                     )
                 }
                 item(key = "tabs") {
@@ -226,82 +267,10 @@ fun ImmersiveShowScreen(navController: NavController, showId: String, showName: 
 }
 
 @Composable
-private fun ShowHeader(
-    show: com.music.spotui.data.entity.PodcastModel?,
-    name: String,
-    cover: String,
-    following: Boolean,
-    onFollow: (Boolean) -> Unit,
-) {
-    Box(Modifier.fillMaxWidth()) {
-        CoverGlow(cover, height = 420.dp)
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth().padding(top = immersiveTopContentPadding() + 8.dp, bottom = 8.dp),
-        ) {
-            ImmersiveCover(cover, Modifier.size(ShowCover), Immersive.CoverLarge, placeholderIcon = Icons.Rounded.Podcasts)
-            Spacer(Modifier.height(20.dp))
-            Text(
-                text = name,
-                style = Immersive.LargeTitle,
-                textAlign = TextAlign.Center,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = Immersive.Gutter),
-            )
-            val authors = show?.authors.orEmpty().joinToString(", ")
-            val narrators = show?.narrators.orEmpty().joinToString(", ")
-            val byline = when {
-                authors.isNotBlank() -> stringResource(R.string.show_authors, authors)
-                show != null && show.publisher.isNotBlank() -> show.publisher
-                else -> ""
-            }
-            if (byline.isNotBlank()) {
-                Text(
-                    text = byline,
-                    style = Immersive.Subhead.copy(color = Immersive.Accent),
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = Immersive.Gutter).padding(top = 4.dp),
-                )
-            }
-            if (narrators.isNotBlank()) {
-                Text(
-                    text = stringResource(R.string.show_narrators, narrators),
-                    style = Immersive.Caption,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = Immersive.Gutter).padding(top = 2.dp),
-                )
-            }
-            val rating = show?.rating ?: 0.0
-            if (rating > 0.0) {
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Star, contentDescription = null, tint = Immersive.TextSecondary, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(String.format(java.util.Locale.getDefault(), "%.1f", rating), style = Immersive.Subhead)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            ImmersiveButton(
-                text = stringResource(if (following) R.string.show_following else R.string.show_follow),
-                icon = if (following) Icons.Rounded.Check else Icons.Rounded.Add,
-                filled = !following,
-                modifier = Modifier.widthIn(min = 170.dp),
-                onClick = { onFollow(!following) },
-            )
-        }
-    }
-}
-
-@Composable
 private fun About(show: com.music.spotui.data.entity.PodcastModel?) {
     val authors = show?.authors.orEmpty().joinToString(", ")
     val narrators = show?.narrators.orEmpty().joinToString(", ")
     Column(Modifier.fillMaxWidth().padding(horizontal = Immersive.Gutter, vertical = 8.dp)) {
-        if (!show?.description.isNullOrBlank()) ImmersiveAboutText(show?.description.orEmpty(), maxLines = 8)
         if (authors.isNotBlank()) {
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.show_authors, authors), style = Immersive.Subhead)

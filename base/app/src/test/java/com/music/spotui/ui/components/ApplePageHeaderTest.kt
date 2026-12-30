@@ -25,12 +25,6 @@ class ApplePageHeaderTest {
         assertTrue(hue < 40f && sat >= 0.4f)
     }
 
-    @Test fun lightCoversGetTheCard() {
-        assertTrue(applePageIsLight(Color(0xFFF5EFE0)))
-        assertFalse(applePageIsLight(Color(0xFF123A5C)))
-        assertFalse(applePageIsLight(Color(0xFF2E7D5B)))
-    }
-
     @Test fun whiteCoverPicksTheLightColour() {
         // Bad: the white backdrop split over several pale swatches, a black
         // jacket, and red lettering that is only an accent. Summed, the
@@ -47,7 +41,7 @@ class ApplePageHeaderTest {
                 Color(0xFF8A6F5C) to 100,
             ),
         )!!
-        assertTrue(applePageIsLight(tint))
+        assertTrue(tint.luminance() > 0.45f)
         // And the page under the card is neutral, not red or olive.
         val bg = applePageBackground(tint)
         assertTrue(kotlin.math.abs(bg.red - bg.green) < 0.08f)
@@ -64,7 +58,7 @@ class ApplePageHeaderTest {
                 Color(0xFFF2F2F0) to 120,
             ),
         )!!
-        assertFalse(applePageIsLight(tint))
+        assertTrue(tint.luminance() <= 0.45f)
         assertTrue(Palette.hslOf(tint).second < 0.12f)
     }
 
@@ -73,7 +67,7 @@ class ApplePageHeaderTest {
         val tint = Palette.pageTintFromSwatches(
             listOf(Color(0xFFEEE6D6) to 480, Color(0xFF5A6E5A) to 180, Color(0xFF3C322D) to 160),
         )!!
-        assertTrue(applePageIsLight(tint))
+        assertTrue(tint.luminance() > 0.45f)
     }
 
     @Test fun brickCoverDoesNotPickTheTealSpine() {
@@ -95,7 +89,7 @@ class ApplePageHeaderTest {
         )!!
         val (hue, _, _) = Palette.hslOf(tint)
         assertTrue(hue < 40f)
-        assertFalse(applePageIsLight(tint))
+        assertTrue(tint.luminance() <= 0.45f)
         val (bgHue, bgSat, _) = Palette.hslOf(applePageBackground(tint))
         assertTrue(bgHue < 40f && bgSat >= 0.3f)
     }
@@ -115,7 +109,28 @@ class ApplePageHeaderTest {
             ),
         )!!
         assertTrue(Palette.hslOf(tint).first in 60f..140f)
-        assertFalse(applePageIsLight(tint))
+        assertTrue(tint.luminance() <= 0.45f)
+    }
+
+    @Test fun whiteFrameIsCroppedFromTheCard() {
+        // Heroes & Villains: a wide uniform white frame around a dark motif.
+        // The frame is detected so the full-bleed header can zoom past it;
+        // without the crop the motif sat tiny inside a white border.
+        val n = 64
+        val frame = 8
+        val grid = List(n) { y -> List(n) { x -> x < frame || x >= n - frame || y < frame || y >= n - frame } }
+        val inset = Palette.lightBorderInset(grid)
+        assertTrue(inset in 0.10f..0.15f)
+    }
+
+    @Test fun whiteBackdropIsNotAFrame() {
+        // Bad: white backdrop, but the motif reaches the edges, so no side
+        // is a solid light run and nothing is cropped away.
+        val n = 64
+        val grid = List(n) { y -> List(n) { x -> !(x in 20..44 && y > 8) && !(x > 52 && y in 10..50) } }
+        assertTrue(Palette.lightBorderInset(grid) == 0f)
+        // A dark cover has no light frame either.
+        assertTrue(Palette.lightBorderInset(List(n) { List(n) { false } }) == 0f)
     }
 
     @Test fun saturatedCoversKeepTheirColour() {
