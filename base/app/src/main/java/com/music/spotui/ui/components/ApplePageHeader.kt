@@ -140,7 +140,8 @@ internal fun ApplePageHeader(
             // Full-bleed: the cover (or its motion artwork) fills the top of the
             // screen and fades into the page colour the title sits on.
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val coverHeight = minOf(maxWidth * 1.22f, 620.dp)
+                val headerWidth = maxWidth
+                val coverHeight = minOf(headerWidth * 1.22f, 620.dp)
                 // Clipped: the video is taller than the header (3:4 against
                 // 1.22) and its surface used to spill a strip of artwork over
                 // the buttons below. Cover and video anchor at the top, as on
@@ -159,7 +160,7 @@ internal fun ApplePageHeader(
                         motionUrl, playing = motionPlaying,
                         // At its own 3:4 from the top; the header clips the rest.
                         modifier = Modifier.align(Alignment.TopCenter)
-                            .fillMaxWidth().height(maxWidth * 4f / 3f),
+                            .fillMaxWidth().height(headerWidth * 4f / 3f),
                         fallbackUrl = motion?.url(tall = false),
                     )
                     // A shade under the status bar and the back button, then the
