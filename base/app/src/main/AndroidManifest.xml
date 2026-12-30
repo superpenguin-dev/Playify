@@ -279,6 +279,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_now_playing_info" />
         </receiver>
+        <receiver
+            android:name="com.music.spotui.widget.NowPlayingWidgetLarge"
+            android:exported="false"
+            android:label="${appLabel}">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_now_playing_large_info" />
+        </receiver>
         <!-- The watch's app (same id and signature) asks for the account's session, playlists, songs and extensions. -->
         <service android:name="com.music.spotui.wear.WearLinkService" android:exported="true">
             <intent-filter>

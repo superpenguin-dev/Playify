@@ -796,7 +796,7 @@ object SongPlayer {
                 else -> 1f
             },
         ))
-        com.music.spotui.widget.NowPlayingWidget.show(Graph.app,
+        com.music.spotui.widget.WidgetState.show(Graph.app,
             title = title,
             artist = artist,
             coverUrl = cover,
