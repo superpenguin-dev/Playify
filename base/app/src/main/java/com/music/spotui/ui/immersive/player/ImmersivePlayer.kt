@@ -79,7 +79,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 
-
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Star
@@ -735,7 +734,7 @@ fun ImmersivePlayer(
                 onMore = if (navController != null && state.song != null) ({ showMenu = true }) else null,
                 onSource = { showQuality = true },
                 onSourceLong = { showNerd = true },
-                sidePane = sidePane,
+                sidePane = sidePane, canvasShowing = canvasUrl != null,
             ) else {
                 val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                 // Interpolate the expanded cover; every size collapses to the same thumbnail, and
@@ -936,7 +935,8 @@ fun ImmersivePlayer(
                             if (coverSwipe.overrideCoverUrl == null && coverSwipe.outgoingCoverUrl == null) {
                                 SongBlendCover(blend, Modifier.fillMaxSize()) { it.override(COVER_DECODE_PX) }
                             }
-                            if (motionUrl != null && !canvasOn) MotionArtworkVideo(motionUrl,
+                            // Canvas wins the decoder, else its first frame may never draw.
+                            if (motionUrl != null && canvasUrl == null) MotionArtworkVideo(motionUrl,
                                 playing = PlayerSheet.open.value && state.playing && !state.adPlaying && panel == Panel.NONE,
                                 modifier = Modifier.fillMaxSize(), fallbackUrl = motionFallbackUrl)
                         }
@@ -1383,7 +1383,7 @@ private fun LandscapePlayer(
     onMore: (() -> Unit)?,
     onSource: () -> Unit,
     onSourceLong: () -> Unit = {},
-    sidePane: Boolean = false,
+    sidePane: Boolean = false, canvasShowing: Boolean = false,
 ) {
     val expansion = animateFloatAsState(
         if (lyricsFullscreen) 1f else 0f,
@@ -1501,7 +1501,7 @@ private fun LandscapePlayer(
                                     if (coverSwipe.overrideCoverUrl == null && coverSwipe.outgoingCoverUrl == null) {
                                         SongBlendCover(state.blend, Modifier.fillMaxSize()) { it.override(COVER_DECODE_PX) }
                                     }
-                                    if (motionUrl != null) MotionArtworkVideo(motionUrl,
+                                    if (motionUrl != null && !canvasShowing) MotionArtworkVideo(motionUrl,
                                         playing = PlayerSheet.open.value && state.playing && !state.adPlaying && panel == Panel.NONE,
                                         fallbackUrl = motionArt?.url(tall = true),
                                         modifier = Modifier.fillMaxSize())

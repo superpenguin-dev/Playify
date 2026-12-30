@@ -67,16 +67,21 @@ import com.music.spotui.data.entity.ContextPageModel
  * it once the header has scrolled away.
  */
 
-/** The page colour under the header: the cover's colour, dark enough for white text. */
+/**
+ * The page colour under the header: the cover's colour, dark enough for white
+ * text. Darkened in HSL, not lerped towards black, so the hue stays the
+ * cover's (brick red stays warm, it does not go muddy) and a washed-out tint
+ * gets some of its saturation back.
+ */
 internal fun applePageBackground(tint: Color): Color {
-    var out = tint
-    var t = 0f
-    while (out.luminance() > 0.16f && t < 0.85f) {
-        t += 0.05f
-        out = lerp(tint, Color.Black, t)
+    val (h, s, l) = com.music.spotui.di.Palette.hslOf(tint)
+    val sat = if (s < 0.08f) s else maxOf(s, 0.42f)
+    var lightness = l.coerceIn(0.16f, 0.42f)
+    var out = com.music.spotui.di.Palette.colorFromHsl(h, sat, lightness)
+    while (out.luminance() > 0.16f && lightness > 0.08f) {
+        lightness -= 0.03f
+        out = com.music.spotui.di.Palette.colorFromHsl(h, sat, lightness)
     }
-    // A near-black cover still gets a wash of its hue instead of plain black.
-    if (out.luminance() < 0.012f) out = lerp(out, tint, 0.35f)
     return out
 }
 
@@ -109,7 +114,9 @@ internal fun ApplePageHeader(
     val fg = if (light) Color(0xFF111111) else Color.White
     val fgMuted = fg.copy(alpha = 0.65f)
     val motion = if (p.type == "album") rememberAppleMotionArtwork(p.ownerName, p.name) else null
-    val motionUrl = motion?.url(tall = true)
+    // Not composed while the header is covered or scrolled away: its player
+    // would hold a hardware decoder the player's Canvas then cannot get.
+    val motionUrl = motion?.url(tall = true)?.takeIf { motionPlaying }
 
     Column(Modifier.fillMaxWidth().background(headerBg)) {
         if (light) {
@@ -129,7 +136,7 @@ internal fun ApplePageHeader(
                     )
                     // The square variant fits the square card exactly; the tall
                     // one would crop the motif top and bottom.
-                    val cardMotion = motion?.url(tall = false) ?: motionUrl
+                    val cardMotion = (motion?.url(tall = false) ?: motionUrl)?.takeIf { motionPlaying }
                     if (cardMotion != null) MotionArtworkVideo(
                         cardMotion, playing = motionPlaying,
                         modifier = Modifier.fillMaxSize(), fallbackUrl = motionUrl,
