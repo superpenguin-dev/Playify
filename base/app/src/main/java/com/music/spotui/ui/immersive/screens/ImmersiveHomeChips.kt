@@ -6,6 +6,7 @@
 package com.music.spotui.ui.immersive.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -30,8 +31,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.music.spotui.ui.immersive.Immersive
 
-/** Rounded, but well short of a capsule: the corner reads as a cut, not a curve. */
-private val ChipShape = RoundedCornerShape(12.dp)
+/** A capsule, like Apple Music's filter pills. */
+private val ChipShape = RoundedCornerShape(percent = 50)
 
 /**
  * Filter pills rather than a tab row: squarish rounded rectangles, the selected one inverted.
@@ -67,14 +68,20 @@ internal fun ImmersiveChip(
     Box(
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) Immersive.Text else Immersive.Raised)
+            // Glass when idle (a translucent fill with a hairline edge), inverted when picked.
+            .background(if (selected) Immersive.Text else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f))
+            .border(
+                1.dp,
+                if (selected) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f),
+                shape,
+            )
             // Only a pill that is not already selected has anything to report: re-tapping the
             // current one changes nothing, so buzzing for it would be feedback for a no-op.
             .clickable(role = Role.Button) {
                 if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
         Text(
             text = label,
@@ -88,8 +95,8 @@ internal fun ImmersiveChip(
 }
 
 /** The left half of two chips joined (a picked chip and the one it opened), and the right one. */
-private val JoinedStart = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, topEnd = 4.dp, bottomEnd = 4.dp)
-private val JoinedEnd = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 12.dp, bottomEnd = 12.dp)
+private val JoinedStart = RoundedCornerShape(topStart = 100.dp, bottomStart = 100.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+private val JoinedEnd = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 100.dp, bottomEnd = 100.dp)
 
 /**
  * The Home facets as Spotify shows them: All, Music, Podcasts, Audiobooks; once one is picked, a
@@ -110,8 +117,9 @@ internal fun ImmersiveHomeFacets(facet: String, labels: Map<String, String>, pod
         }
         // Back to everything.
         Box(
-            Modifier.clip(ChipShape).background(Immersive.Raised).clickable(role = Role.Button) { select("") }
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+            Modifier.clip(ChipShape).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f))
+                .clickable(role = Role.Button) { select("") }
+                .padding(horizontal = 10.dp, vertical = 7.dp),
         ) {
             androidx.compose.material3.Icon(
                 androidx.compose.material.icons.Icons.Rounded.Close, contentDescription = labels[""],

@@ -56,14 +56,14 @@ import com.music.spotui.ui.immersive.Immersive
  */
 val ImmersiveShelfCardWidth = 150.dp
 
-/** Share of the row a lead-shelf card takes, so the next one peeks in past it. */
-private const val HERO_CARD_FRACTION = 0.70f
+/** Share of the row a lead-shelf card takes: two cards with the next peeking in, Apple-style. */
+private const val HERO_CARD_FRACTION = 0.52f
 
-/** How wide a lead-shelf card is ever allowed to get: a caption over some artwork, not a poster. */
-private val HERO_CARD_MAX_WIDTH = 320.dp
+/** How wide a lead-shelf card is ever allowed to get. */
+private val HERO_CARD_MAX_WIDTH = 220.dp
 
-/** A lead-shelf card's proportions: a touch taller than it is wide. */
-const val ImmersiveHeroCardRatio = 0.92f
+/** A lead-shelf card's proportions: square artwork, caption below it. */
+const val ImmersiveHeroCardRatio = 1f
 
 /**
  * How wide a lead-shelf card should be in a row [available] wide — the shared answer for the real

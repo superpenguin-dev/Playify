@@ -299,7 +299,7 @@ private fun MinimizedTabPill(selectedTab: String, onClick: () -> Unit) {
         Icon(
             painter = painterResource(item.icon),
             contentDescription = stringResource(R.string.immersive_expand_tab_bar),
-            tint = Immersive.Accent,
+            tint = Immersive.Text,
             modifier = Modifier.size(25.dp),
         )
     }
