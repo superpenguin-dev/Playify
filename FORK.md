@@ -38,4 +38,8 @@ Modifications in this fork:
 
 - Liquid Glass calmed down after the strong lens smeared rainbow stripes and readable ghost text through the mini player and tab bar: the thin bars refract over a much narrower edge band with a smaller amount, blur more, saturate less and keep only a slight chromatic aberration (the selection pill too, which previously ran at full dispersion); the tint stays translucent so it still reads as glass. The Library top-bar title sits at the start instead of centred. Home's "All" feed runs in a fixed order: big lead cards of recently played albums/playlists only, the shortcut cards, one small podcast row, top songs, then top albums; the Music/Podcasts/Audiobooks chips keep their own feeds.
 
+- Discover tab ("Entdecken"): a fourth tab in the glass pill with Spotify's mixes (Dein Mix, decade mixes, Release Radar and the like, picked out of the signed-in music home feed by mix names and mix shelves — a mix Spotify does not put in the feed cannot appear), forgotten favorites (saved albums/playlists not in the recently-heard shelves, oldest added first) and new releases, as Apple-style shelves. No extra endpoint; each shelf is left out when its source is empty.
+
+- Liquid Glass frosted more strongly: tint more opaque, blur roughly doubled and refraction cut to about a third, so text and covers behind the header, mini player and tab bar no longer shine through as ghost text or doubled images; only a slight rainbow stays at the edges. The mini-player title no longer marquee-scrolls into a left-clipped rest position.
+
 Upstream license (GPL-3.0) and credits are kept unchanged.

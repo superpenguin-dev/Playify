@@ -67,16 +67,21 @@ object TabReselect {
     private val _search = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(
         extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
     )
+    private val _discover = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
+    )
 
     val home: kotlinx.coroutines.flow.SharedFlow<Unit> = _home
     val library: kotlinx.coroutines.flow.SharedFlow<Unit> = _library
     val search: kotlinx.coroutines.flow.SharedFlow<Unit> = _search
+    val discover: kotlinx.coroutines.flow.SharedFlow<Unit> = _discover
 
     fun emit(route: String) {
         when (route) {
             Routes.Home.route -> _home.tryEmit(Unit)
             Routes.Library.route -> _library.tryEmit(Unit)
             Routes.Search.route -> _search.tryEmit(Unit)
+            Routes.Discover.route -> _discover.tryEmit(Unit)
         }
     }
 }
@@ -171,9 +176,9 @@ private val NavBarGradient = Brush.verticalGradient(
     1f to AppShade,
 )
 
-private val DefaultTabItems = listOf(Routes.Home, Routes.Search, Routes.Library)
-private val TabsByKey = mapOf("home" to Routes.Home, "search" to Routes.Search, "library" to Routes.Library)
-private val TabRoutes = setOf(Routes.Home.route, Routes.Search.route, Routes.Library.route)
+private val DefaultTabItems = listOf(Routes.Home, Routes.Discover, Routes.Library, Routes.Search)
+private val TabsByKey = mapOf("home" to Routes.Home, "discover" to Routes.Discover, "search" to Routes.Search, "library" to Routes.Library)
+private val TabRoutes = setOf(Routes.Home.route, Routes.Discover.route, Routes.Search.route, Routes.Library.route)
 
 // Friend activity opens from Home's header (as in Spotify), not from a tab.
 /** The tabs, in the order an extension's look sets (`ui.order.nav`) or the app's own. */

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Discover</string>
+    <string name="discover_mixes">Your Mixes</string>
+    <string name="discover_forgotten">Forgotten Favorites</string>
+    <string name="discover_new">New Releases</string>
+    <string name="discover_empty">Nothing to discover yet. Check your connection and try again.</string>
+</resources>
