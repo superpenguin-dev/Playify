@@ -191,16 +191,16 @@ private const val THIN_DP = 56f
 private const val LARGE_DP = 200f
 
 /**
- * The glass's own body over the blurred, refracted page: translucent enough that the
- * artwork behind visibly shines through (real glass, not a solid bar), opaque enough
- * that the bar's own text holds. Follows the appearance, so light mode gets light glass.
+ * The glass's own body over the blurred page: frosted and mostly opaque, so text and
+ * covers behind never shine through as ghost text or doubled refraction images, while
+ * colour and light behind still read as glass. Follows the appearance.
  */
 internal val GlassTint: Color
-    get() = if (Immersive.Light) Color(0xFFF2F2F7).copy(alpha = 0.50f)
-    else Color(0xFF1C1C22).copy(alpha = 0.50f)
+    get() = if (Immersive.Light) Color(0xFFF2F2F7).copy(alpha = 0.72f)
+    else Color(0xFF1C1C22).copy(alpha = 0.72f)
 
 /** Alpha of the body on large glass: more opaque, there is text on it. */
-private const val LARGE_TINT_ALPHA = 0.60f
+private const val LARGE_TINT_ALPHA = 0.82f
 
 private val GlassShadow = Shadow(radius = 18.dp, color = Color.Black.copy(alpha = 0.22f))
 private val GlassShadowProvider: () -> Shadow = { GlassShadow }
@@ -213,7 +213,7 @@ private val RectangleShapeProvider: () -> Shape = { androidx.compose.ui.graphics
 
 /** How much the lens bulges while the glass is pressed (fraction of its refraction). */
 private const val GLASS_BRIGHTNESS = -0.03f
-private const val GLASS_SATURATION = 1.25f
+private const val GLASS_SATURATION = 1.10f
 private val GlassColorFilter = colorControlsColorFilter(brightness = GLASS_BRIGHTNESS, saturation = GLASS_SATURATION)
 
 private const val PRESS_BULGE = 0.35f
@@ -260,7 +260,7 @@ internal fun Modifier.immersiveLiquidGlass(
             val k = GLASS_RESOLUTION_SCALE
             val minDp = size.minDimension / k / density
             val depth = ((minDp - THIN_DP) / (LARGE_DP - THIN_DP)).coerceIn(0f, 1f)
-            val blurPx = mix(8f, 16f, depth) * density * k
+            val blurPx = mix(20f, 30f, depth) * density * k
             if (bend) {
                 // Thin bars/pills fold their light blur into the lens shader (1 pass instead of 3-4 FBOs);
                 // large sheets keep the deeper chained Gaussian blur so dense text stays legible.
@@ -269,15 +269,15 @@ internal fun Modifier.immersiveLiquidGlass(
                     blur(blurPx)
                 }
                 val bulge = 1f + PRESS_BULGE * (press?.invoke() ?: 0f)
-                val height = mix((minDp * 0.20f).coerceAtMost(12f), 24f, depth)
-                val amount = height * mix(1.0f, 0.9f, depth) * bulge
+                val height = mix((minDp * 0.10f).coerceAtMost(6f), 10f, depth)
+                val amount = height * mix(0.35f, 0.3f, depth) * bulge
                 // Vibrancy, and a touch darker so a bright cover behind never washes the text out.
                 lens(
                     refractionHeight = height * density * k,
                     refractionAmount = amount * density * k,
                     depthEffect = true,
                     chromaticAberration = true,
-                    chromaticAberrationStrength = 0.08f,
+                    chromaticAberrationStrength = 0.05f,
                     brightness = GLASS_BRIGHTNESS,
                     saturation = GLASS_SATURATION,
                     blurRadius = if (inlineBlur) blurPx * INLINE_BLUR_SPREAD else 0f,
