@@ -497,6 +497,8 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
     }
 
     val refreshing by vm.refreshing
+    // The cover's colour carries the whole page, track rows included.
+    val pageBg = com.music.spotui.ui.components.applePageBackground(tint)
     Box(Modifier.fillMaxSize()) {
       // Pull down to read the page again, as in the Classic look.
       androidx.compose.material3.pulltorefresh.PullToRefreshBox(
@@ -510,7 +512,7 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
             // Album / playlist: the whole page sits on the cover's colour, as on
             // Apple Music's redesigned pages; Liked Songs keeps the page colour.
             modifier = Modifier.fillMaxSize()
-                .then(if (isLiked) Modifier else Modifier.background(com.music.spotui.ui.components.applePageBackground(tint)))
+                .then(if (isLiked) Modifier else Modifier.background(pageBg))
                 .immersiveHazeSource().immersiveChromeScroll(),
         ) {
             item(key = "header") {
@@ -604,7 +606,7 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
             val (listed, keys) = drag.order?.takeIf { reordering }?.let { o -> o to o.map(PlaylistReorder::key) } ?: shown
             itemsIndexed(listed, key = { i, _ -> keys[i] }) { index, song ->
                 Column(if (reordering) movableRow(drag, song, Immersive.Raised) else Modifier) {
-                    ImmersiveSwipeToQueue(song) {
+                    ImmersiveSwipeToQueue(song, if (isLiked) Immersive.Page else pageBg) {
                         ImmersiveSongRow(
                             song = song,
                             playing = song.id == currentSongId && playing,
