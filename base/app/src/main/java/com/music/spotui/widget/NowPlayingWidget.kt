@@ -98,7 +98,7 @@ object WidgetState {
                         return@launch
                     }
                     cover = bmp
-                    this@Companion.coverUrl = coverUrl
+                    this@WidgetState.coverUrl = coverUrl
                     renderAll(app, manager, small, large)
                 }
             }
