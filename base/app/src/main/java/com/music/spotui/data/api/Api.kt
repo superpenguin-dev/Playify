@@ -313,11 +313,7 @@ class Api constructor(
         return runCatching { api.home.whatsNew(0, 50).items.map(::albumOf) }.getOrDefault(emptyList())
     }
 
-    /**
-     * Last-played time per context uri (album/playlist/…) from the account's
-     * listening history, for Discover's "forgotten favorites". Empty when the
-     * history cannot be read; entries without a timestamp are left out.
-     */
+    /** Last-played time per context uri from the listening history (Discover's forgotten favorites); empty when unreadable. */
     suspend fun lastPlayedByUri(): Map<String, Long> {
         if (ytmChosen || !ready()) return emptyMap()
         return runCatching {

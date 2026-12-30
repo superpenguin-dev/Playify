@@ -380,11 +380,7 @@ object LiquidGlassPref {
     }
 }
 
-/**
- * Lite Glass (reduced GPU effects) preference for the Immersive shell: ON by default, so the
- * normal glass is the calm lite glass (frosted, readable, no ghost text or doubled refraction);
- * the user can switch it off in Settings for the full Liquid Glass lens.
- */
+/** Lite Glass preference: ON by default (calm frosted glass); switch off in Settings for full Liquid Glass. */
 object LiteGlassPref {
     private const val KEY = "immersive_lite_glass_mode"
     var mode by androidx.compose.runtime.mutableStateOf(
