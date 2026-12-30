@@ -27,7 +27,7 @@ class Palette {
         })
         fun cachedSecond(imageUrl: String): Color? = colors["2|$imageUrl"]
         fun cachedFirst(imageUrl: String): Color? = colors["1|$imageUrl"]
-        fun cachedPage(imageUrl: String): Color? = colors["3|$imageUrl"]
+        fun cachedPage(imageUrl: String): Color? = colors["4|$imageUrl"]
 
         /** Hue (degrees), saturation and lightness of a colour, each saturation/lightness 0..1. */
         internal fun hslOf(c: Color): Triple<Float, Float, Float> {
@@ -63,37 +63,64 @@ class Palette {
 
         /**
          * The colour an album / playlist page sits on, picked from the cover's
-         * palette swatches (colour to population). Not the muted swatch: that
-         * target happily returned a grey-olive shadow tone for a white cover
-         * (Bad) and a sliver of teal spine for a brick-red one (Off the Wall).
-         * A cover that is mostly near-white returns that light colour, so the
-         * page takes its light card variant; otherwise the winner is a
-         * saturated colour that actually covers a good part of the artwork,
-         * so its hue is recognisably the cover's.
+         * palette swatches (colour to population) by area, the way Apple picks
+         * a cover's dominant background. Saturation must not outvote area: a
+         * score that rewarded it painted Bad's page the red of its small
+         * lettering, and a muted olive shadow swatch won Off the Wall over
+         * its brick wall. So swatches are clustered first — light neutrals
+         * summed together (a white backdrop split over several pale swatches
+         * still counts as one), chromatic swatches by a 35-degree hue window
+         * (brick, skin and shadow browns are one warm family) — and the
+         * largest family wins. A chromatic family only carries the page when
+         * it covers a real part of the artwork next to the neutrals, so an
+         * accent (lettering, a logo) never colours the whole page.
          */
         internal fun pageTintFromSwatches(swatches: List<Pair<Color, Int>>): Color? {
             val total = swatches.sumOf { it.second }.toFloat()
             if (total <= 0f) return null
-            // Cream counts as light too: at that lightness even a beige has
-            // a fair HSL saturation, so the saturation cap stays generous.
-            val light = swatches.filter { val (_, s, l) = hslOf(it.first); l >= 0.82f && s <= 0.55f }
-            if (light.sumOf { it.second } / total >= 0.28f) {
-                val pop = light.sumOf { it.second }.toFloat()
+            fun average(group: List<Pair<Color, Int>>): Color {
+                val pop = group.sumOf { it.second }.toFloat()
                 return Color(
-                    light.sumOf { (it.first.red * it.second).toDouble() }.toFloat() / pop,
-                    light.sumOf { (it.first.green * it.second).toDouble() }.toFloat() / pop,
-                    light.sumOf { (it.first.blue * it.second).toDouble() }.toFloat() / pop,
+                    group.sumOf { (it.first.red * it.second).toDouble() }.toFloat() / pop,
+                    group.sumOf { (it.first.green * it.second).toDouble() }.toFloat() / pop,
+                    group.sumOf { (it.first.blue * it.second).toDouble() }.toFloat() / pop,
                 )
             }
-            fun score(c: Color, population: Int): Float {
-                val (_, s, l) = hslOf(c)
-                // Mid lightness carries a page; near-black and near-white do not,
-                // and a grey only wins when the cover has no colour at all.
-                val lightnessFit = 1f - kotlin.math.abs(l - 0.42f) / 0.58f
-                return kotlin.math.sqrt(population / total) *
-                    (0.15f + s) * lightnessFit.coerceAtLeast(0.1f)
+            fun share(group: List<Pair<Color, Int>>) = group.sumOf { it.second } / total
+            // Cream counts as light too: at that lightness even a beige has
+            // a fair HSL saturation, so the saturation cap stays generous;
+            // pale greys count at a lower lightness when they are near-neutral.
+            val light = swatches.filter {
+                val (_, s, l) = hslOf(it.first)
+                (l >= 0.80f && s <= 0.45f) || (l >= 0.70f && s <= 0.18f)
             }
-            return swatches.maxByOrNull { score(it.first, it.second) }?.first
+            val neutral = swatches.filter { val (_, s, l) = hslOf(it.first); s < 0.12f || l < 0.10f }
+            // The largest chromatic hue family: every swatch as the start of
+            // a 35-degree window (duplicated past 360 for the wrap), summed
+            // by population. Area decides, saturation only gates membership.
+            val chromatic = swatches
+                .map { Triple(it.first, it.second, hslOf(it.first)) }
+                .filter { it.third.second >= 0.12f && it.third.third in 0.10f..0.82f }
+                .sortedBy { it.third.first }
+            var family: List<Pair<Color, Int>> = emptyList()
+            for (start in chromatic.indices) {
+                val window = chromatic.indices.mapNotNull { offset ->
+                    val swatch = chromatic[(start + offset) % chromatic.size]
+                    val hue = swatch.third.first + if (start + offset >= chromatic.size) 360f else 0f
+                    if (hue - chromatic[start].third.first <= 35f) swatch.first to swatch.second else null
+                }
+                if (window.sumOf { it.second } > family.sumOf { it.second }) family = window
+            }
+            // A mostly light cover takes the light card variant, unless a
+            // chromatic family clearly outweighs the light area (a bright
+            // sky over green meadows stays a green page).
+            if (share(light) >= 0.16f && share(light) >= share(family) * 0.75f) return average(light)
+            if (share(family) >= 0.16f && share(family) >= share(neutral) * 0.55f) return average(family)
+            // No family carries the page (a black-and-white cover with a
+            // coloured accent): the dominant neutral does.
+            if (light.isNotEmpty() && share(light) >= share(neutral) * 0.6f) return average(light)
+            return neutral.maxByOrNull { it.second }?.first
+                ?: swatches.maxByOrNull { it.second }?.first
         }
 
         /**
@@ -190,7 +217,7 @@ class Palette {
      * cached earlier cannot leak onto the page.
      */
     fun extractPageColorFromCoverUrl(context: Context, imageUrl: String, onColorExtracted: (Color) -> Unit) {
-        val key = "3|$imageUrl"
+        val key = "4|$imageUrl"
         colors[key]?.let { onColorExtracted(it); return }
         Glide.with(context)
             .asBitmap()

@@ -32,21 +32,40 @@ class ApplePageHeaderTest {
     }
 
     @Test fun whiteCoverPicksTheLightColour() {
-        // Bad: a white backdrop, a black jacket, red lettering, skin tones.
-        // The muted swatch used to win and paint the page grey-olive.
+        // Bad: the white backdrop split over several pale swatches, a black
+        // jacket, and red lettering that is only an accent. Summed, the
+        // light area wins; the red must not colour the whole page (it did,
+        // when saturation outvoted area), and neither may a grey-olive.
         val tint = Palette.pageTintFromSwatches(
             listOf(
-                Color(0xFFF4F4F2) to 420,
-                Color(0xFF17181A) to 350,
-                Color(0xFFC1272D) to 80,
-                Color(0xFF8A6F5C) to 110,
-                Color(0xFF6B6F5E) to 60,
+                Color(0xFFF7F7F5) to 180,
+                Color(0xFFE8E6E1) to 90,
+                Color(0xFFD8D2CC) to 60,
+                Color(0xFF17181A) to 380,
+                Color(0xFF2A2B2E) to 120,
+                Color(0xFFC1272D) to 70,
+                Color(0xFF8A6F5C) to 100,
             ),
         )!!
         assertTrue(applePageIsLight(tint))
-        // And the page under the card is neutral, not olive.
+        // And the page under the card is neutral, not red or olive.
         val bg = applePageBackground(tint)
         assertTrue(kotlin.math.abs(bg.red - bg.green) < 0.08f)
+    }
+
+    @Test fun colouredAccentOnNeutralCoverStaysNeutral() {
+        // A black cover with a small saturated logo: the accent is far too
+        // small next to the neutrals to carry the page.
+        val tint = Palette.pageTintFromSwatches(
+            listOf(
+                Color(0xFF101012) to 600,
+                Color(0xFF3A3A3E) to 200,
+                Color(0xFFC1272D) to 80,
+                Color(0xFFF2F2F0) to 120,
+            ),
+        )!!
+        assertFalse(applePageIsLight(tint))
+        assertTrue(Palette.hslOf(tint).second < 0.12f)
     }
 
     @Test fun creamCoverPicksTheLightColour() {
@@ -58,18 +77,44 @@ class ApplePageHeaderTest {
     }
 
     @Test fun brickCoverDoesNotPickTheTealSpine() {
-        // Off the Wall: brick red, black suit, white shirt, a sliver of teal
-        // at the edge. The page must come out warm, not turquoise.
+        // Off the Wall: the brick wall split over several warm tones, black
+        // suit, white shirt, an olive shadow tone and a sliver of teal at
+        // the edge. The warm family is the largest area, so the page comes
+        // out warm red-brown — not turquoise, and not the olive the muted
+        // shadow swatch (plus a saturation boost) used to produce.
         val tint = Palette.pageTintFromSwatches(
             listOf(
-                Color(0xFFB5503C) to 450,
+                Color(0xFFB5503C) to 220,
+                Color(0xFF9C4A38) to 140,
+                Color(0xFFC47A5E) to 90,
                 Color(0xFF14100E) to 300,
-                Color(0xFFF2EEE6) to 150,
-                Color(0xFF2E7D7B) to 35,
+                Color(0xFFF2EEE6) to 140,
+                Color(0xFF6B6242) to 80,
+                Color(0xFF2E7D7B) to 30,
             ),
         )!!
         val (hue, _, _) = Palette.hslOf(tint)
         assertTrue(hue < 40f)
+        assertFalse(applePageIsLight(tint))
+        val (bgHue, bgSat, _) = Palette.hslOf(applePageBackground(tint))
+        assertTrue(bgHue < 40f && bgSat >= 0.3f)
+    }
+
+    @Test fun meadowCoverStaysGreenUnderABrightSky() {
+        // Hunger Games: green meadows carry the cover, the bright sky and
+        // clouds must not pull it into the light card variant.
+        val tint = Palette.pageTintFromSwatches(
+            listOf(
+                Color(0xFF4A6B2F) to 260,
+                Color(0xFF6B8F3E) to 180,
+                Color(0xFF2E4A22) to 140,
+                Color(0xFFBFD3E0) to 150,
+                Color(0xFFF2EDE4) to 80,
+                Color(0xFF8A7A68) to 120,
+                Color(0xFFB03A48) to 70,
+            ),
+        )!!
+        assertTrue(Palette.hslOf(tint).first in 60f..140f)
         assertFalse(applePageIsLight(tint))
     }
 
@@ -83,5 +128,15 @@ class ApplePageHeaderTest {
             listOf(Color(0xFFF07818) to 550, Color(0xFF8A4A12) to 200, Color(0xFFF5EFE0) to 100),
         )!!
         assertTrue(Palette.hslOf(orange).first in 15f..45f)
+        // SZA's ocean: deep blue, foam, skin.
+        val blue = Palette.pageTintFromSwatches(
+            listOf(
+                Color(0xFF0F3A5C) to 520,
+                Color(0xFF1D5A7A) to 220,
+                Color(0xFFDDE8EC) to 90,
+                Color(0xFF8A6F5C) to 90,
+            ),
+        )!!
+        assertTrue(Palette.hslOf(blue).first in 190f..230f)
     }
 }

@@ -75,7 +75,9 @@ import com.music.spotui.data.entity.ContextPageModel
  */
 internal fun applePageBackground(tint: Color): Color {
     val (h, s, l) = com.music.spotui.di.Palette.hslOf(tint)
-    val sat = if (s < 0.08f) s else maxOf(s, 0.42f)
+    // Only a clearly chromatic tint gets saturation back. Boosting a muted
+    // one turned Off the Wall's brownish shadow tone into vivid olive.
+    val sat = if (s < 0.20f) s else maxOf(s, 0.36f)
     var lightness = l.coerceIn(0.16f, 0.42f)
     var out = com.music.spotui.di.Palette.colorFromHsl(h, sat, lightness)
     while (out.luminance() > 0.16f && lightness > 0.08f) {
