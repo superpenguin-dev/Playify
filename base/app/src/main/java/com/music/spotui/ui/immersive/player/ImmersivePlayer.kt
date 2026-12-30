@@ -748,7 +748,8 @@ fun ImmersivePlayer(
                 val heroMode = coverSize > 0f
                 // Apple's real animated cover replaces the still one (tall in full screen);
                 // no motion artwork for the album: the still cover stays, no zoom.
-                val motionUrl = rememberAppleMotionArtwork(state.artist, state.album)?.url(tall = coverSize > 0.5f)
+                val motionArt = rememberAppleMotionArtwork(state.artist, state.album)
+                val motionUrl = motionArt?.url(tall = coverSize > 0.5f); val motionFallbackUrl = motionArt?.url(tall = coverSize <= 0.5f)
                 Box(Modifier.fillMaxSize()) {
                 if (heroMode) {
                     // A soft floor under the credits and controls, darkening towards the bottom.
@@ -936,8 +937,8 @@ fun ImmersivePlayer(
                                 SongBlendCover(blend, Modifier.fillMaxSize()) { it.override(COVER_DECODE_PX) }
                             }
                             if (motionUrl != null && !canvasOn) MotionArtworkVideo(motionUrl,
-                                playing = PlayerSheet.open.value && state.playing && !state.buffering && !state.adPlaying && panel == Panel.NONE,
-                                modifier = Modifier.fillMaxSize())
+                                playing = PlayerSheet.open.value && state.playing && !state.adPlaying && panel == Panel.NONE,
+                                modifier = Modifier.fillMaxSize(), fallbackUrl = motionFallbackUrl)
                         }
                     }
 
@@ -1388,7 +1389,7 @@ private fun LandscapePlayer(
         if (lyricsFullscreen) 1f else 0f,
         tween(lyricsMotionMs, easing = FastOutSlowInEasing), label = "landscapeLyricsExpansion",
     )
-    val motionUrl = rememberAppleMotionArtwork(state.artist, state.album)?.url(tall = false)
+    val motionArt = rememberAppleMotionArtwork(state.artist, state.album); val motionUrl = motionArt?.url(tall = false)
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         PlayerDismissStrip(tint) { actions.close() }
         AnimatedVisibility(
@@ -1501,7 +1502,8 @@ private fun LandscapePlayer(
                                         SongBlendCover(state.blend, Modifier.fillMaxSize()) { it.override(COVER_DECODE_PX) }
                                     }
                                     if (motionUrl != null) MotionArtworkVideo(motionUrl,
-                                        playing = PlayerSheet.open.value && state.playing && !state.buffering && !state.adPlaying && panel == Panel.NONE,
+                                        playing = PlayerSheet.open.value && state.playing && !state.adPlaying && panel == Panel.NONE,
+                                        fallbackUrl = motionArt?.url(tall = true),
                                         modifier = Modifier.fillMaxSize())
                                 }
                             }

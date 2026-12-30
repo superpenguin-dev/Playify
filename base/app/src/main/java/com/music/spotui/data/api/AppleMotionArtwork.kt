@@ -5,8 +5,12 @@ import java.text.Normalizer
 import java.util.Base64
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -31,9 +35,19 @@ data class MotionArtwork(val squareUrl: String?, val tallUrl: String?) {
  */
 object AppleMotionArtwork {
     private val http by lazy {
-        OkHttpClient.Builder().callTimeout(15, java.util.concurrent.TimeUnit.SECONDS).build()
+        // The web bundle alone is several MB; 15 s was not always enough on mobile data.
+        OkHttpClient.Builder().callTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build()
     }
     private val cache = ConcurrentHashMap<String, MotionArtwork>()
+    // One shared lookup per album: the mini player warms it and the player asks again;
+    // a caller being cancelled (recomposition, track change, a gate flipping) must not
+    // cancel the lookup everyone else is waiting for.
+    private val inFlight = ConcurrentHashMap<String, CompletableDeferred<MotionArtwork?>>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var lastHttpStatus: Int = 0
+
+    /** Last lookup outcome, shown in Settings so a missing animation can be diagnosed. */
+    val diagnostics = androidx.compose.runtime.mutableStateOf("No motion artwork lookup yet.")
     private val NONE = MotionArtwork(null, null)
     @Volatile private var token: String? = null
     @Volatile private var tokenExpirySec: Long = 0L
@@ -42,18 +56,59 @@ object AppleMotionArtwork {
     suspend fun lookup(artist: String, album: String): MotionArtwork? {
         val cleanArtist = artist.trim()
         val cleanAlbum = album.trim()
-        if (cleanArtist.isBlank() || cleanAlbum.isBlank()) return null
+        if (cleanArtist.isBlank() || cleanAlbum.isBlank()) {
+            diagnostics.value = motionDiagnosticText(cleanArtist, cleanAlbum, "no album metadata")
+            return null
+        }
         // v2: the matching changed; entries cached by the old lookup must not stick.
         val key = "v2|" + normalizeAppleName(cleanArtist) + "|" + normalizeAppleName(cleanAlbum)
         // ConcurrentHashMap holds no nulls: NONE stands for "looked up, there is none".
-        cache[key]?.let { return it.takeIf { art -> art !== NONE } }
-        val (found, definitive) = withContext(Dispatchers.IO) {
-            runCatching { fetch(cleanArtist, cleanAlbum) }.getOrDefault(null to false)
+        cache[key]?.let {
+            val hit = it.takeIf { art -> art !== NONE }
+            diagnostics.value = motionDiagnosticText(cleanArtist, cleanAlbum, if (hit != null) "motion found (cached)" else "no motion artwork (cached)")
+            return hit
         }
-        if (cache.size > 200) cache.clear()
-        // A failed lookup (network, token) is retried next time, not remembered as "none".
-        if (found != null) cache[key] = found else if (definitive) cache[key] = NONE
-        return found
+        val deferred = inFlight.computeIfAbsent(key) {
+            CompletableDeferred<MotionArtwork?>().also { created ->
+                scope.launch {
+                    val result = runCatching { fetchWithRetry(cleanArtist, cleanAlbum) }
+                        .getOrDefault(null to false)
+                    if (cache.size > 200) cache.clear()
+                    // A failed lookup (network, token) is retried next time, not remembered as "none".
+                    val art = result.first
+                    if (art != null) cache[key] = art
+                    else if (result.second) cache[key] = NONE
+                    diagnostics.value = motionDiagnosticText(
+                        cleanArtist, cleanAlbum,
+                        when {
+                            result.first != null -> "motion found"
+                            result.second -> "no motion artwork"
+                            else -> "lookup failed (HTTP $lastHttpStatus), will retry"
+                        },
+                    )
+                    inFlight.remove(key, created)
+                    created.complete(result.first)
+                }
+            }
+        }
+        return deferred.await()
+    }
+
+    /**
+     * One retry for transient failures; an auth rejection (the cached web token was
+     * rotated early) drops the token first so the retry fetches a fresh one. Without
+     * this, one bad moment left the cover still for the rest of the session.
+     */
+    private suspend fun fetchWithRetry(artist: String, album: String): Pair<MotionArtwork?, Boolean> {
+        var result = fetch(artist, album)
+        if (result.first == null && !result.second) {
+            if (lastHttpStatus == 401 || lastHttpStatus == 403) {
+                synchronized(this) { token = null; tokenExpirySec = 0L }
+            }
+            delay(800)
+            result = fetch(artist, album)
+        }
+        return result
     }
 
     /**
@@ -127,6 +182,7 @@ object AppleMotionArtwork {
             .apply { headers.forEach { (k, v) -> header(k, v) } }
             .build()
         return http.newCall(request).execute().use { response ->
+            lastHttpStatus = response.code
             if (response.isSuccessful) response.body?.string() else null
         }
     }
@@ -258,3 +314,7 @@ internal fun jwtHeaderKid(jwt: String): String? = runCatching {
 internal fun jwtExpirySec(jwt: String): Long? = runCatching {
     JSONObject(String(Base64.getUrlDecoder().decode(jwt.split('.')[1]), Charsets.UTF_8)).optLong("exp")
 }.getOrNull()?.takeIf { it > 0 }
+
+/** One line for Settings: which album was looked up last and what came of it. */
+internal fun motionDiagnosticText(artist: String, album: String, outcome: String): String =
+    "Last motion lookup: ${artist.ifBlank { "?" }} – ${album.ifBlank { "?" }}: $outcome."
