@@ -13,7 +13,7 @@
                 android:centerColor="#F72C8C"
                 android:endColor="#D93FD0" />
         </aapt:attr>
-    </path
+    </path>
     <path android:pathData="M40.5,35 L45,34.1 L45,74 L40.5,74 Z">
         <aapt:attr name="android:fillColor">
             <gradient android:type="linear"
@@ -23,7 +23,7 @@
                 android:centerColor="#F72C8C"
                 android:endColor="#D93FD0" />
         </aapt:attr>
-    </path
+    </path>
     <path android:pathData="M72,28.5 L76.5,27.6 L76.5,68 L72,68 Z">
         <aapt:attr name="android:fillColor">
             <gradient android:type="linear"
@@ -33,7 +33,7 @@
                 android:centerColor="#F72C8C"
                 android:endColor="#D93FD0" />
         </aapt:attr>
-    </path
+    </path>
     <group android:pivotX="35.5" android:pivotY="75.5" android:rotation="-18">
         <path android:pathData="M25.5,75.5 a10,7.4 0 1,0 20,0 a10,7.4 0 1,0 -20,0">
         <aapt:attr name="android:fillColor">
@@ -44,7 +44,7 @@
                 android:centerColor="#F72C8C"
                 android:endColor="#D93FD0" />
         </aapt:attr>
-    </path
+    </path>
     </group>
     <group android:pivotX="66.5" android:pivotY="69.5" android:rotation="-18">
         <path android:pathData="M56.5,69.5 a10,7.4 0 1,0 20,0 a10,7.4 0 1,0 -20,0">
@@ -56,6 +56,6 @@
                 android:centerColor="#F72C8C"
                 android:endColor="#D93FD0" />
         </aapt:attr>
-    </path
+    </path>
     </group>
 </vector>
