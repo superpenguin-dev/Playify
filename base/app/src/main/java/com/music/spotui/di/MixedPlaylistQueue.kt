@@ -72,6 +72,14 @@ internal class MixedQueuePlan(
     fun upcoming(): List<SongsModel> =
         if (index + 1 < entries.size) entries.subList(index + 1, entries.size) else emptyList()
 
+    /** The local/downloaded entries right after [start] (not [start] itself), in order. */
+    fun localAfter(start: Int = index): List<SongsModel> {
+        val out = ArrayList<SongsModel>()
+        var i = start + 1
+        while (i < entries.size && isLocal(entries[i])) { out += entries[i]; i++ }
+        return out
+    }
+
     fun spotifyRunFrom(startIndex: Int = index): List<SongsModel> {
         if (startIndex !in entries.indices) return emptyList()
         val out = ArrayList<SongsModel>()
@@ -322,6 +330,34 @@ object MixedPlaylistQueue {
         return true
     }
 
+    /**
+     * [first] (the current entry, streamed by an extension or its download) plus the
+     * downloaded/local entries right after it, as one local queue: AutoMix can only plan a
+     * mix when the next song is in the local queue, and a downloaded next song was left out
+     * of the one-song queue (reported: "no mix, next song not in the local queue" although
+     * the next song was downloaded).
+     */
+    fun queueWithNextLocal(first: LocalTrack): List<LocalTrack> {
+        val p = plan ?: return listOf(first)
+        val rest = p.localAfter().mapNotNull { if (it.isDeviceFile) deviceFiles[it.url] else savedTrack(it) }
+        return listOf(first) + rest
+    }
+
+    /** The local player moved to [track] inside [queueWithNextLocal]'s run: the plan follows. */
+    fun onLocalTransition(track: LocalTrack?) {
+        val p = plan ?: return
+        track ?: return
+        for (i in p.index + 1 until p.entries.size) {
+            val e = p.entries[i]
+            if (!p.isLocal(e)) break
+            val id = if (e.isDeviceFile) deviceFiles[e.url]?.id
+                else com.music.spotui.data.offline.OfflineStore.localIdOf(com.music.spotui.data.offline.OfflineSongKey.of(e))
+            if (id != null && id == track.id) {
+                p.jumpTo(i); lastAdvancedKey = ""; SongPlayer.publishMixedQueue(); return
+            }
+        }
+    }
+
     fun onLocalEnded(): Boolean {
         val p = plan ?: return false
         val cur = p.current() ?: return false
@@ -444,7 +480,7 @@ object MixedPlaylistQueue {
                     return
                 }
                 LocalPlayer.play(
-                    listOf(localTrack),
+                    queueWithNextLocal(localTrack),
                     0,
                     shuffle = false,
                     context = p.contextName,
