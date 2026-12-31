@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import android.widget.Toast
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,8 +61,11 @@ fun LyricsShareOptions(lyrics: Lyrics, range: IntRange, title: String, artist: S
     val scope = rememberCoroutineScope()
     var withCode by remember { mutableStateOf(true) }
     var withAppName by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    // Keep the dialog (and its coroutine scope) alive while the card renders:
+    // dismissing first cancelled the render, so no share sheet ever appeared.
     AlertDialog(
-        onDismissRequest = onDone,
+        onDismissRequest = { if (!busy) onDone() },
         title = { Text(stringResource(R.string.lyrics_share)) },
         text = {
             Column {
@@ -72,29 +77,42 @@ fun LyricsShareOptions(lyrics: Lyrics, range: IntRange, title: String, artist: S
                     Text(stringResource(R.string.lyrics_share_app_name), Modifier.weight(1f))
                     Switch(checked = withAppName, onCheckedChange = { withAppName = it })
                 }
+                if (busy) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator()
+                        Spacer(Modifier.padding(horizontal = 8.dp))
+                        Text(stringResource(R.string.lyrics_share_image))
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
-                TextButton(onClick = { shareLyricLines(context, lyrics, range, title, artist); onDone() }) {
+                TextButton(enabled = !busy, onClick = { shareLyricLines(context, lyrics, range, title, artist); onDone() }) {
                     Text(stringResource(R.string.lyrics_share_text))
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                scope.launch { shareLyricsImage(context, lyrics, range, title, artist, withCode, withAppName) }
-                onDone()
+            TextButton(enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    val ok = shareLyricsImage(context, lyrics, range, title, artist, withCode, withAppName)
+                    busy = false
+                    if (!ok) Toast.makeText(context, R.string.lyrics_share_failed, Toast.LENGTH_LONG).show()
+                    onDone()
+                }
             }) { Text(stringResource(R.string.lyrics_share_image)) }
         },
-        dismissButton = { TextButton(onClick = onDone) { Text(stringResource(android.R.string.cancel)) } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDone) { Text(stringResource(android.R.string.cancel)) } },
     )
 }
 
 private suspend fun shareLyricsImage(
     context: Context, lyrics: Lyrics, range: IntRange, title: String, artist: String,
     withCode: Boolean, withAppName: Boolean,
-) {
+): Boolean {
     val lines = range.mapNotNull { lyrics.lines.getOrNull(it)?.text?.trim() }
         .filter { it.isNotEmpty() && it != "♪" }
-    if (lines.isEmpty()) return
+    if (lines.isEmpty()) return false
     val file = withContext(Dispatchers.IO) {
         runCatching {
             val cover = loadBitmap(context, Graph.currentSongState.coverUri.value)
@@ -108,7 +126,7 @@ private suspend fun shareLyricsImage(
                 }
             } finally { card.recycle() }
         }.getOrNull()
-    } ?: return
+    } ?: return false
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "image/png"; putExtra(Intent.EXTRA_STREAM, uri)
@@ -117,14 +135,16 @@ private suspend fun shareLyricsImage(
     val chooser = Intent.createChooser(send, context.getString(R.string.lyrics_share)).apply {
         if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
-    context.startActivity(chooser)
+    chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    chooser.clipData = android.content.ClipData.newRawUri("apify_lyrics", uri)
+    return runCatching { context.startActivity(chooser) }.isSuccess
 }
 
 private fun loadBitmap(context: Context, uri: String): Bitmap? {
     if (uri.isBlank()) return null
     val bmp = runCatching {
         Glide.with(context.applicationContext).asBitmap()
-            .load(app.myspoti.host.android.Covers.large(uri)).submit(1000, 1000).get()
+            .load(app.myspoti.host.android.Covers.large(uri)).submit(1000, 1000).get(10, java.util.concurrent.TimeUnit.SECONDS)
     }.getOrNull() ?: return null
     return if (bmp.config == Bitmap.Config.HARDWARE) bmp.copy(Bitmap.Config.ARGB_8888, false) else bmp
 }
@@ -134,7 +154,8 @@ private fun loadSpotifyCode(trackId: String): Bitmap? {
     if (trackId.isBlank()) return null
     return runCatching {
         val url = "https://scannables.scdn.co/uri/plain/png/FFFFFF/black/640/spotify:track:$trackId"
-        URL(url).openStream().use { BitmapFactory.decodeStream(it) }
+        val conn = URL(url).openConnection().apply { connectTimeout = 5000; readTimeout = 5000 }
+        conn.getInputStream().use { BitmapFactory.decodeStream(it) }
     }.getOrNull()
 }
 
