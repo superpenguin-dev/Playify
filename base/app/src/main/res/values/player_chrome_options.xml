@@ -15,4 +15,6 @@
     <string name="track_stats_detail">Show tempo and key (e.g. 128 BPM · 8A · A minor) in song lists; playlists can also be sorted by BPM or key</string>
     <string name="track_sort_bpm">BPM</string>
     <string name="track_sort_key">Key</string>
+    <string name="mixing_animation_title">Mixing transition</string>
+    <string name="mixing_animation_detail">Apple Music-style song change: cover and credits slide and settle, and while AutoMix or crossfade mixes, the cover grows and \"Mixing\" shows under the seek bar</string>
 </resources>

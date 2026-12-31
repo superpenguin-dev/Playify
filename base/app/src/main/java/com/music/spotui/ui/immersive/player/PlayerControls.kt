@@ -573,8 +573,11 @@ private fun PlaybackQualityBadge(
     onSourceLong: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (!com.music.spotui.data.preferences.PlayerSourceLinePref.shown || state.adPlaying) return
-    val mixing = state.blend != null
+    val mixing = state.blend != null || state.mixCue?.mixing == true
+    // "Mixing" (Apple's label under the seek bar) shows whenever a mix is heard and the
+    // mixing animation is on, even with the source line off; the rest needs the source line.
+    if (state.adPlaying || (!com.music.spotui.data.preferences.PlayerSourceLinePref.shown &&
+        !(mixing && com.music.spotui.data.preferences.MixingAnimationPref.on))) return
     if (mixing) {
         QualityBadgeRow(
             text = stringResource(R.string.player_badge_mixing),
