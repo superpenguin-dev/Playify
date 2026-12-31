@@ -1693,26 +1693,25 @@ object LocalPlayer {
         // Muted until the swap (muting main before the copy was audible stopped the song ~0.5 s).
         out.mixVolume = 0f
         out.setMediaItem(item, p.currentPosition + 120)
-        lateinit var attempt: () -> Unit
         var waiting = false
         fun drop(markNoFade: Boolean) {
             preparingFade = false; if (markNoFade) noFadeFor = index
             if (fadeCopy === out) fadeCopy = null
             out.release()
         }
-        attempt = {
+        fun attempt() {
             waiting = false
             val main = exo
-            if (main == null || fadeCopy !== out) return@attempt
-            if (!active.value || main.currentMediaItemIndex != index || !main.playWhenReady || !canFade(main)) return@attempt drop(false)
+            if (main == null || fadeCopy !== out) return
+            if (!active.value || main.currentMediaItemIndex != index || !main.playWhenReady || !canFade(main)) return drop(false)
             val left = (main.duration - main.currentPosition).coerceAtLeast(0)
             if (left > fade + 60) { // Not the fade point yet: run muted alongside, in sync.
                 if (!out.isPlaying) out.play()
-                waiting = true; handler.postDelayed(attempt, minOf(left - fade, 250L)); return@attempt
+                waiting = true; handler.postDelayed({ attempt() }, minOf(left - fade, 250L)); return
             }
             val length = minOf(fade, left)
-            if (length < 500) return@attempt drop(true)
-            if (!out.isPlaying) { out.play(); waiting = true; handler.postDelayed(attempt, 30); return@attempt }
+            if (length < 500) return drop(true)
+            if (!out.isPlaying) { out.play(); waiting = true; handler.postDelayed({ attempt() }, 30); return }
             preparingFade = false; fadeCopy = null
             outgoing = out; fadeMs = length; out.mixVolume = 1f
             startingFade = true; main.mixVolume = 0f; main.seekToNextMediaItem(); startingFade = false
