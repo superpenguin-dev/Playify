@@ -170,3 +170,24 @@ private fun ReverbSliderRow(
         )
     }
 }
+
+/** The Reverb pill under the player's action row; lit while reverb is active. */
+@Composable
+internal fun PlayerReverbPill(onOpen: () -> Unit) {
+    val on = EqualizerPref.reverbActive
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.clip(RoundedCornerShape(999.dp))
+                .background(if (on) Immersive.Accent else Color.White.copy(alpha = 0.10f))
+                .clickable { onOpen() }
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+        ) {
+            Text(
+                stringResource(R.string.reverb_title),
+                style = Immersive.Caption.copy(color = if (on) Color.White else Color.White.copy(alpha = 0.75f)),
+            )
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+}

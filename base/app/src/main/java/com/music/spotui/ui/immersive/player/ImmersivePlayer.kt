@@ -1353,23 +1353,7 @@ private fun PlayerControlsBlock(
         onCycleRepeat = actions.cycleRepeat,
         onOpenDevices = onOpenDevices,
     )
-    // Reverb controls straight from the player (same setting as the equalizer page).
-    val reverbOn = com.music.spotui.data.preferences.EqualizerPref.reverbActive
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.clip(RoundedCornerShape(999.dp))
-                .background(if (reverbOn) Immersive.Accent else Color.White.copy(alpha = 0.10f))
-                .clickable { onOpenReverb() }
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-        ) {
-            Text(
-                stringResource(R.string.reverb_title),
-                style = Immersive.Caption.copy(color = if (reverbOn) Color.White else Color.White.copy(alpha = 0.75f)),
-            )
-        }
-    }
-    Spacer(Modifier.height(6.dp))
+    PlayerReverbPill(onOpenReverb)
     // Buttons from extensions (player.buttons), under the player's own controls.
     val extTrack = remember(state.title, state.artist) { com.music.spotui.extensions.Extensions.currentTrack() }
     com.music.spotui.extensions.MirrorIndicator()
