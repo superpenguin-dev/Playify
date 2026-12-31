@@ -55,3 +55,5 @@ Upstream license (GPL-3.0) and credits are kept unchanged.
 
 
 - Apify launcher icon under fresh resource names (`ic_apify*`, adaptive layers plus monochrome for themed icons/icon packs) so launchers and installers cannot keep showing the cached old logo, and Reverb controls (switch, presets, mix/room/damping) reachable straight from the player via a Reverb pill under the action row; same setting as the equalizer page, local player only (extensions, downloads, local files), Spotify web-player songs are not affected.
+
+- Search: other releases of the top song (same base title and artist: another cover, long version, remix) expand under the top result with Show all / Show less, in the Apify/Apple style, not Spotify's design.

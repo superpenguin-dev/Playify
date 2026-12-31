@@ -5,4 +5,7 @@
     <string name="immersive_screens_account_page_detail">Abo, Datenschutz und Geräte</string>
     <string name="immersive_screens_top_result">Top-Ergebnis</string>
     <string name="immersive_screens_reset_order">Zurück zur Standardreihenfolge</string>
+    <string name="search_other_releases">Weitere Releases</string>
+    <string name="search_show_all">Alle anzeigen</string>
+    <string name="search_show_less">Ausblenden</string>
 </resources>

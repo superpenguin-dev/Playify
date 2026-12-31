@@ -498,6 +498,10 @@ private fun LazyListScope.searchResults(
                 onMore = { onSongMore(songs.first()) },
             )
         }
+        val others = otherReleasesOf(songs.first(), songs)
+        if (others.isNotEmpty()) item(key = "search:other-releases") {
+            OtherReleases(others, currentSongId, playing, onSong, onSongMore)
+        }
     }
     fun title(res: Int): @Composable () -> String = { stringResource(res) }
     section("songs", sectioned, title(R.string.assisted_curation_search_filter_songs), songs.size) { range ->
