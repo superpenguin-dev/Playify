@@ -96,6 +96,7 @@ fun ImmersiveSongOptionsSheet(
     var showSleep by remember { mutableStateOf(false) }
     var showCredits by remember { mutableStateOf(false) }
     var showSpeed by remember { mutableStateOf(false) }
+    var showReverb by remember { mutableStateOf(false) }
     var showMeaning by remember { mutableStateOf(false) }
     var showNerd by remember { mutableStateOf(false) }
     var showQuality by remember { mutableStateOf(false) }
@@ -113,6 +114,7 @@ fun ImmersiveSongOptionsSheet(
         return
     }
     if (showSpeed) { SpeedSheet(episode = song.url.startsWith("episode:"), onDismiss = { showSpeed = false; onDismiss() }); return }
+    if (showReverb) { com.music.spotui.ui.immersive.player.PlayerReverbSheet { showReverb = false; onDismiss() }; return }
     if (showSavedIn) { SavedInSheet(song = song, context = context, onDismiss = { showSavedIn = false; onDismiss() }); return }
     if (showAddTo) {
         AddToPlaylistSheet(song = song, context = context, onDismiss = { showAddTo = false; onDismiss() }, excludePlaylistId = currentPlaylistId)
@@ -321,6 +323,8 @@ fun ImmersiveSongOptionsSheet(
         }
         if (nowPlaying && (song.url.startsWith("episode:") || (com.music.spotui.di.LocalPlayer.active.value && !com.music.spotui.cast.CastPlayback.active && !isRadio))) {
             ImmersiveSheetRow(Icons.Rounded.Speed, stringResource(R.string.playback_speed)) { showSpeed = true }
+            // Reverb right under the playback speed, easy to reach from the player menu.
+            ImmersiveSheetRow(Icons.Rounded.GraphicEq, stringResource(R.string.reverb_title)) { showReverb = true }
         }
         // The app's own playback (extensions, downloads, files): its equalizer, speed and silences.
         if (nowPlaying && com.music.spotui.di.LocalPlayer.active.value) {

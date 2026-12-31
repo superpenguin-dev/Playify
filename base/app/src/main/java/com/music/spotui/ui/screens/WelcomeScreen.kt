@@ -368,7 +368,7 @@ private fun WelcomeContent(
             modifier = Modifier.size(logoBox).entrance(0),
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_launcher_foreground),
+                painter = painterResource(R.drawable.ic_apify_foreground),
                 contentDescription = stringResource(R.string.brand_name),
                 modifier = Modifier.requiredSize(logoArt),
             )
