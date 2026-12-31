@@ -549,10 +549,8 @@ fun SettingsScreen(navController: NavController) {
                 checked = com.music.spotui.data.preferences.ArtworkLoopPref.on, onChecked = { com.music.spotui.data.preferences.ArtworkLoopPref.set(ctx, it) })
             OptionRow(label = stringResource(R.string.player_cover_animation), detail = stringResource(R.string.player_cover_animation_detail),
                 checked = com.music.spotui.data.preferences.CoverAnimationPref.on, onChecked = { com.music.spotui.data.preferences.CoverAnimationPref.set(ctx, it) })
-            OptionRow(label = stringResource(R.string.anonymous_title), detail = stringResource(R.string.anonymous_detail),
-                checked = com.music.spotui.data.preferences.AnonymousPref.on, onChecked = { com.music.spotui.data.preferences.AnonymousPref.set(ctx, it) })
-            OptionRow(label = stringResource(R.string.track_stats_title), detail = stringResource(R.string.track_stats_detail),
-                checked = com.music.spotui.data.preferences.TrackStatsPref.on, onChecked = { com.music.spotui.data.preferences.TrackStatsPref.set(ctx, it) })
+            OptionRow(label = stringResource(R.string.anonymous_title), detail = stringResource(R.string.anonymous_detail), checked = com.music.spotui.data.preferences.AnonymousPref.on, onChecked = { com.music.spotui.data.preferences.AnonymousPref.set(ctx, it) })
+            OptionRow(label = stringResource(R.string.track_stats_title), detail = stringResource(R.string.track_stats_detail), checked = com.music.spotui.data.preferences.TrackStatsPref.on, onChecked = { com.music.spotui.data.preferences.TrackStatsPref.set(ctx, it) })
             OptionRow(
                 label = stringResource(R.string.settings_solid_nav_title),
                 detail = stringResource(R.string.settings_solid_nav_detail),
