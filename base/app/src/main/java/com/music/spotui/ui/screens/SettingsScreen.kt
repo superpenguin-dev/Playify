@@ -551,10 +551,12 @@ fun SettingsScreen(navController: NavController) {
                 checked = com.music.spotui.data.preferences.CoverAnimationPref.on, onChecked = { com.music.spotui.data.preferences.CoverAnimationPref.set(ctx, it) })
             OptionRow(label = stringResource(R.string.track_stats_title), detail = stringResource(R.string.track_stats_detail),
                 checked = com.music.spotui.data.preferences.TrackStatsPref.on, onChecked = { com.music.spotui.data.preferences.TrackStatsPref.set(ctx, it) })
-            OptionRow(label = stringResource(R.string.mixing_animation_title), detail = stringResource(R.string.mixing_animation_detail),
-                checked = com.music.spotui.data.preferences.MixingAnimationPref.on, onChecked = { com.music.spotui.data.preferences.MixingAnimationPref.set(ctx, it) })
-            OptionRow(label = stringResource(R.string.settings_solid_nav_title), detail = stringResource(R.string.settings_solid_nav_detail),
-                checked = com.music.spotui.data.preferences.SolidNavBar.on, onChecked = { com.music.spotui.data.preferences.SolidNavBar.set(ctx, it) })
+            OptionRow(
+                label = stringResource(R.string.settings_solid_nav_title),
+                detail = stringResource(R.string.settings_solid_nav_detail),
+                checked = com.music.spotui.data.preferences.SolidNavBar.on,
+                onChecked = { com.music.spotui.data.preferences.SolidNavBar.set(ctx, it) },
+            )
             OptionRow(
                 label = stringResource(R.string.settings_song_pip_title),
                 detail = stringResource(R.string.settings_song_pip_detail),

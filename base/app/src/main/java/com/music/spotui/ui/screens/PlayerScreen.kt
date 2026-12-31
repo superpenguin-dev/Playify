@@ -213,7 +213,6 @@ fun PlayerScreen(navController: NavController) {
     // An AutoMix mix planned or playing: its stretch on the seek bar, the cover beating with it.
     val mixCue = com.music.spotui.ui.components.rememberMixCue()
     val mixPulse = com.music.spotui.ui.components.rememberMixPulse(mixCue)
-    val mixingTransition = com.music.spotui.ui.components.rememberMixingTransition(songId.toString(), blend != null || mixCue?.mixing == true)
     // The backdrop's colour when the fade began, before this song's took over.
     val outgoingBackdrop = remember(blend) { backdropColor }
 
@@ -587,8 +586,7 @@ fun PlayerScreen(navController: NavController) {
                                 translationX = slideFrac * size.width
                                 rotationZ = slideFrac * 4.5f
                                 val beat = if (page == 1) 1f + 0.025f * (mixPulse?.level() ?: 0f) else 1f
-                                val grow = (1f + (1f - shown) * 0.06f) * beat * (1f - 0.06f * kotlin.math.abs(slideFrac)) *
-                                    (if (page == 1) mixingTransition.coverScale() else 1f)
+                                val grow = (1f + (1f - shown) * 0.06f) * beat * (1f - 0.06f * kotlin.math.abs(slideFrac))
                                 scaleX = grow; scaleY = grow
                             })
                     // The song a crossfade fades out, dissolving into this one.

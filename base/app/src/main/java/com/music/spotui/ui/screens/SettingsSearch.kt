@@ -83,7 +83,6 @@ internal object SettingsSearch {
         SettingsEntry(R.string.player_cover_fullscreen, R.string.player_cover_fullscreen_detail, "Display"),
         SettingsEntry(R.string.player_cover_animation, R.string.player_cover_animation_detail, "Display"),
         SettingsEntry(R.string.track_stats_title, R.string.track_stats_detail, "Display"),
-        SettingsEntry(R.string.mixing_animation_title, R.string.mixing_animation_detail, "Display"),
         SettingsEntry(R.string.settings_player_lyrics_card_title, R.string.settings_player_lyrics_card_detail, "Lyrics"),
         SettingsEntry(R.string.settings_player_lyrics_two_lines_title, R.string.settings_player_lyrics_two_lines_detail, "Lyrics"),
         SettingsEntry(R.string.settings_player_source_title, R.string.settings_player_source_detail, "Display"),
