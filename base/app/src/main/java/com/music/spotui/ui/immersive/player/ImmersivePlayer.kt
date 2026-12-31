@@ -1353,7 +1353,6 @@ private fun PlayerControlsBlock(
         onCycleRepeat = actions.cycleRepeat,
         onOpenDevices = onOpenDevices,
     )
-    PlayerReverbPill(onOpenReverb)
     // Buttons from extensions (player.buttons), under the player's own controls.
     val extTrack = remember(state.title, state.artist) { com.music.spotui.extensions.Extensions.currentTrack() }
     com.music.spotui.extensions.MirrorIndicator()
