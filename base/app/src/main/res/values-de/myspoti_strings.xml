@@ -31,6 +31,10 @@
     <string name="liked_song">Lieblingssong</string>
     <string name="verified_artist">Verifizierter Künstler</string>
     <string name="lyrics_share">Songtext teilen</string>
+    <string name="lyrics_share_image">Als Bild teilen</string>
+    <string name="lyrics_share_text">Als Text teilen</string>
+    <string name="lyrics_share_spotify_code">Spotify Code</string>
+    <string name="lyrics_share_app_name">App-Name (Apify)</string>
     <string name="lyrics_extra_title">Weitere Songtext-Quellen</string>
     <string name="settings_section_lyrics">Songtexte</string>
     <string name="settings_lyrics_romanization_detail">Unter den Zeilen der Song in lateinischen Buchstaben, wenn der Songtext sie hat</string>
