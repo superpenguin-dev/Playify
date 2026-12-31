@@ -498,7 +498,7 @@ private fun LazyListScope.searchResults(
                 onMore = { onSongMore(songs.first()) },
             )
         }
-        val others = otherReleasesOf(songs.first(), songs)
+        val others = otherReleasesOf(songs.first(), data.otherReleaseCandidates + songs)
         if (others.isNotEmpty()) item(key = "search:other-releases") {
             OtherReleases(others, currentSongId, playing, onSong, onSongMore)
         }
