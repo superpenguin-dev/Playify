@@ -101,6 +101,20 @@ object SupportReminder {
         immersiveAccent = Accent.entries.firstOrNull { it.key == p.getString(KEY_ACCENT_IMMERSIVE, "green") } ?: Accent.GREEN
         immersiveAccentChosen = p.contains(KEY_ACCENT_IMMERSIVE)
         icon = Accent.entries.firstOrNull { it.key == p.getString("icon", "green") } ?: Accent.GREEN
+        ensureIconAlias(context)
+    }
+
+    /** Re-assert the stored icon's alias: an explicit disabled state from an earlier accent
+     *  switch survives updates and would keep the launcher on the old entry/icon. */
+    private fun ensureIconAlias(context: Context) {
+        if (app.myspoti.host.android.Car.isCar(context)) return
+        val pm = context.packageManager
+        val mismatch = Accent.entries.any { a ->
+            val state = pm.getComponentEnabledSetting(ComponentName(context, aliasOf(a)))
+            if (a == icon) state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            else state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        }
+        if (mismatch) applyIconAliases(context, icon)
     }
 
     fun isDue(context: Context, now: Long = System.currentTimeMillis()): Boolean {
@@ -154,8 +168,10 @@ object SupportReminder {
         prefs(context).edit().putString("icon", value.key).apply()
     }
 
+    // The default alias keeps its original name: homescreen shortcuts pinned before the
+    // Apify icon point at LauncherGreen, and renaming it left them showing the cached old logo.
     private fun aliasOf(a: Accent) = "app.myspoti.engine.ui.Launcher" +
-        if (a == Accent.GREEN) "Apify" else a.key.replaceFirstChar { it.uppercase() }
+        a.key.replaceFirstChar { it.uppercase() }
 
     fun open(context: Context) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
