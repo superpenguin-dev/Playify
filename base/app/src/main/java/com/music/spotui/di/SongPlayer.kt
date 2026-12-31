@@ -578,6 +578,7 @@ object SongPlayer {
         song: SongsModel, uri: String, liked: Boolean, contextUri: String, contextName: String,
         source: String = com.music.spotui.data.preferences.LastSession.SOURCE_SPOTIFY, queue: List<SongsModel>? = null,
     ) {
+        if (com.music.spotui.data.preferences.AnonymousPref.on) return
         val key = "$uri|$playing|$liked|$source|$contextUri"
         if (uri.isBlank() || key == savedLast) return
         savedLast = key
@@ -606,7 +607,7 @@ object SongPlayer {
             // Nothing plays: a look now and then for a song that started, not a wake every ten seconds.
             val on = playing || LocalPlayer.isPlaying()
             main.postDelayed(this, if (on) POSITION_SAVE_MS else POSITION_IDLE_MS)
-            if (!on) return
+            if (!on || com.music.spotui.data.preferences.AnonymousPref.on) return
             val p = lastTrackPrefs()
             val uri = p.getString("uri", "").orEmpty()
             val now = if (LocalPlayer.active.value) localSpotifyUri(LocalPlayer.current()) else _nowPlaying.value.uri

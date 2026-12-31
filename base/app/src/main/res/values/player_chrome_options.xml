@@ -11,6 +11,8 @@
     <string name="player_cover_size_detail">Adjust the cover size below full screen</string>
     <string name="player_cover_animation">Animate album cover</string>
     <string name="player_cover_animation_detail">Play the animated Apple Music album cover when the album has one; otherwise the cover stays still</string>
+    <string name="anonymous_title">Anonymous mode</string>
+    <string name="anonymous_detail">Pause local tracking: recent searches and the last session are not saved or shown. Spotify still sees your streams, so friend activity cannot be hidden from here</string>
     <string name="track_stats_title">Show BPM and key</string>
     <string name="track_stats_detail">Show tempo and key (e.g. 128 BPM · 8A · A minor) in song lists; playlists can also be sorted by BPM or key</string>
     <string name="track_sort_bpm">BPM</string>
