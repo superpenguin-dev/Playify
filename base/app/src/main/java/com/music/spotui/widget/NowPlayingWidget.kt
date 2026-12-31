@@ -146,7 +146,7 @@ object WidgetState {
                 setTextViewText(R.id.widget_title, s.title.ifBlank { context.getString(R.string.app_name) })
                 setTextViewText(R.id.widget_artist, s.artist)
                 val bmp = cover.takeIf { coverUrl == s.coverUrl }
-                if (bmp != null) setImageViewBitmap(R.id.widget_cover, bmp) else setImageViewResource(R.id.widget_cover, R.mipmap.ic_launcher)
+                if (bmp != null) setImageViewBitmap(R.id.widget_cover, bmp) else setImageViewResource(R.id.widget_cover, R.mipmap.ic_apify)
                 setImageViewResource(R.id.widget_play, if (s.playing) app.myspoti.host.android.R.drawable.msp_ic_pause else app.myspoti.host.android.R.drawable.msp_ic_play)
                 setOnClickPendingIntent(R.id.widget_previous, action(context, ACTION_PREVIOUS, 1))
                 setOnClickPendingIntent(R.id.widget_play, action(context, ACTION_TOGGLE, 2))

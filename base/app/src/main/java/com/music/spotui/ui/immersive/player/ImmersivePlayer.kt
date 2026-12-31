@@ -587,6 +587,7 @@ fun ImmersivePlayer(
     var showDevices by remember { mutableStateOf(false) }
     var showQuality by remember { mutableStateOf(false) }
     var showNerd by remember { mutableStateOf(false) }
+    var showReverb by remember { mutableStateOf(false) }
     val lyricsOpen = panel == Panel.LYRICS
     val queueOpen = panel == Panel.QUEUE
 
@@ -735,7 +736,7 @@ fun ImmersivePlayer(
                 onOpenDevices = { showDevices = true },
                 onMore = if (navController != null && state.song != null) ({ showMenu = true }) else null,
                 onSource = { showQuality = true },
-                onSourceLong = { showNerd = true },
+                onSourceLong = { showNerd = true }, onOpenReverb = { showReverb = true },
                 sidePane = sidePane, canvasShowing = canvasUrl != null,
             ) else {
                 val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -996,6 +997,7 @@ fun ImmersivePlayer(
                         onOpenDevices = { showDevices = true },
                         onSource = { showQuality = true },
                         onSourceLong = { showNerd = true },
+                        onOpenReverb = { showReverb = true },
                     )
                 }
                 }
@@ -1027,6 +1029,7 @@ fun ImmersivePlayer(
     if (showDevices) DevicesSheet { showDevices = false }
     if (showQuality) com.music.spotui.ui.components.QualitySheet { showQuality = false }
     if (showNerd) com.music.spotui.ui.components.StatsForNerdsSheet { showNerd = false }
+    if (showReverb) PlayerReverbSheet { showReverb = false }
     val song = state.song
     if (showMenu && song != null && navController != null) {
         ImmersiveSongOptionsSheet(
@@ -1314,6 +1317,7 @@ private fun PlayerControlsBlock(
     onOpenDevices: () -> Unit,
     onSource: (() -> Unit)? = null,
     onSourceLong: (() -> Unit)? = null,
+    onOpenReverb: () -> Unit = {},
     compact: Boolean = false,
 ) {
     PlayerScrubber(
@@ -1349,6 +1353,23 @@ private fun PlayerControlsBlock(
         onCycleRepeat = actions.cycleRepeat,
         onOpenDevices = onOpenDevices,
     )
+    // Reverb controls straight from the player (same setting as the equalizer page).
+    val reverbOn = com.music.spotui.data.preferences.EqualizerPref.reverbActive
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.clip(RoundedCornerShape(999.dp))
+                .background(if (reverbOn) Immersive.Accent else Color.White.copy(alpha = 0.10f))
+                .clickable { onOpenReverb() }
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+        ) {
+            Text(
+                stringResource(R.string.reverb_title),
+                style = Immersive.Caption.copy(color = if (reverbOn) Color.White else Color.White.copy(alpha = 0.75f)),
+            )
+        }
+    }
+    Spacer(Modifier.height(6.dp))
     // Buttons from extensions (player.buttons), under the player's own controls.
     val extTrack = remember(state.title, state.artist) { com.music.spotui.extensions.Extensions.currentTrack() }
     com.music.spotui.extensions.MirrorIndicator()
@@ -1388,6 +1409,7 @@ private fun LandscapePlayer(
     onMore: (() -> Unit)?,
     onSource: () -> Unit,
     onSourceLong: () -> Unit = {},
+    onOpenReverb: () -> Unit = {},
     sidePane: Boolean = false, canvasShowing: Boolean = false,
 ) {
     val expansion = animateFloatAsState(
@@ -1521,7 +1543,7 @@ private fun LandscapePlayer(
                         lyricsOpen = panel == Panel.LYRICS, queueOpen = panel == Panel.QUEUE, showVolume = showVolume,
                         onPreviousStep = onPreviousStep, onNextStep = onNextStep,
                         onToggleLyrics = onToggleLyrics, onToggleQueue = onToggleQueue, onOpenDevices = onOpenDevices,
-                        onSource = onSource, onSourceLong = onSourceLong, compact = true,
+                        onSource = onSource, onSourceLong = onSourceLong, onOpenReverb = onOpenReverb, compact = true,
                     )
                 }
             }

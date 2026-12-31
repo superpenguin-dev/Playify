@@ -14,7 +14,7 @@
         android:layout_height="104dp"
         android:contentDescription="@null"
         android:scaleType="centerCrop"
-        android:src="@mipmap/ic_launcher" />
+        android:src="@mipmap/ic_apify" />
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
