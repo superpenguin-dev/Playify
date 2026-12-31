@@ -143,7 +143,7 @@ object AppleMotionArtwork {
     }
 
     /** The web player's own catalog search: far better album results than the iTunes search. */
-    private fun catalogSearch(artist: String, album: String, front: String, bearer: String): List<AppleAlbumCandidate>? {
+    internal fun catalogSearch(artist: String, album: String, front: String, bearer: String): List<AppleAlbumCandidate>? {
         val term = URLEncoder.encode("$artist $album", "UTF-8")
         val body = get(
             "https://amp-api.music.apple.com/v1/catalog/$front/search?term=$term&types=albums&limit=10",
@@ -189,7 +189,7 @@ object AppleMotionArtwork {
 }
 
 /** One iTunes search result, as far as matching needs it. */
-internal data class AppleAlbumCandidate(val id: Long, val artist: String, val album: String)
+internal data class AppleAlbumCandidate(val id: Long, val artist: String, val album: String, val description: String = "")
 
 internal fun parseAlbumCandidates(body: String): List<AppleAlbumCandidate> {
     val results = JSONObject(body).optJSONArray("results") ?: return emptyList()
@@ -208,7 +208,8 @@ internal fun parseCatalogCandidates(body: String): List<AppleAlbumCandidate> {
         val album = data.optJSONObject(i) ?: return@mapNotNull null
         val id = album.optString("id").toLongOrNull() ?: return@mapNotNull null
         val attributes = album.optJSONObject("attributes") ?: return@mapNotNull null
-        AppleAlbumCandidate(id, attributes.optString("artistName"), attributes.optString("name"))
+        AppleAlbumCandidate(id, attributes.optString("artistName"), attributes.optString("name"),
+            editorialNotesText(attributes.optJSONObject("editorialNotes")))
     }
 }
 

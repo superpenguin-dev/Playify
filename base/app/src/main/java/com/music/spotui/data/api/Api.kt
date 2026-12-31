@@ -1023,6 +1023,7 @@ class Api constructor(
             type = "album",
             name = album.name,
             coverUri = big(album.images),
+            description = saved?.description.orEmpty(),
             ownerName = album.artists.joinToString(", ") { it.name },
             // The avatar of the copy on storage (same artist) until the new one is known.
             ownerAvatar = saved?.takeIf { it.ownerUri == firstArtist?.uri.orEmpty() }?.ownerAvatar.orEmpty(),
@@ -1038,12 +1039,11 @@ class Api constructor(
             ScreenCache.pruneAlbumPages(ALBUM_PAGES_KEPT)
         }
         emit(Response.Success(page))
+        // A moment after the page: avatar and Apple's editorial description, one second emit.
         val avatar = firstArtist?.let { runCatching { catalog.artist(it.uri) }.getOrNull() }?.images?.let(::cover).orEmpty()
-        if (avatar.isNotBlank() && avatar != page.ownerAvatar) {
-            val withAvatar = page.copy(ownerAvatar = avatar)
-            if (onSpotify) ScreenCache.albumPage(albumId).write(withAvatar)
-            emit(Response.Success(withAvatar))
-        }
+        val description = page.description.ifBlank { AppleAlbumDescription.lookup(page.ownerName, page.name) }
+        val enriched = page.copy(ownerAvatar = avatar.ifBlank { page.ownerAvatar }, description = description)
+        if (enriched != page) { if (onSpotify) ScreenCache.albumPage(albumId).write(enriched); emit(Response.Success(enriched)) }
     }
 
     /**

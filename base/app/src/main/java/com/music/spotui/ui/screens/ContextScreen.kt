@@ -914,8 +914,8 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
                                 fontFamily = if (p.type == "album") com.music.spotui.data.preferences.HeaderFontPref.family(com.music.spotui.data.preferences.HeaderFontPref.Kind.ALBUM) else null)
                         }
                         if (p.description.isNotBlank()) {
-                            Spacer(Modifier.height(8.dp))
-                            Text(com.music.spotui.ui.components.rememberLinkedText(p.description, com.music.spotui.ui.theme.AppAccent), color = AppText.copy(alpha = 0.7f), fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            var expanded by remember(p.uri) { mutableStateOf(false) }
+                            Text(com.music.spotui.ui.components.rememberLinkedText(p.description, com.music.spotui.ui.theme.AppAccent), color = AppText.copy(alpha = 0.7f), fontSize = 14.sp, maxLines = if (expanded) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp).clickable { expanded = !expanded })
                         }
                         val crew = vm.members.value
                         if (crew.size > 1) {
