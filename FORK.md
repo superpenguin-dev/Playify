@@ -49,3 +49,4 @@ Upstream license (GPL-3.0) and credits are kept unchanged.
 - The Apple Music-style "Mixing" transition from PR #25 was reverted completely at the user's request because it was buggy; track changes are back to the previous smooth cover change from the flicker fix, with no other behaviour changed.
 - New Apify launcher icon from the user's artwork, rebuilt as separate adaptive-icon vector layers (near-black background with a soft pink glow, pink-gradient beamed-note foreground, white note silhouette as the monochrome layer for themed icons/icon packs); the accent icon variants keep the same note shape in their colours. The launcher label was already "Apify"; the `app_name` string now matches.
 - Launcher icon fix: default alias renamed to LauncherApify so launchers refresh the cached icon, legacy mipmap layer-lists added for pre-adaptive launchers/icon packs.
+
