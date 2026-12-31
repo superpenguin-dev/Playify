@@ -862,6 +862,7 @@
     <string name="automix_reason_mobile_data">No mix now: the next stream is not analysed on mobile data, so it fades.</string>
     <string name="automix_reason_frugal">No mix now: the next song was not analysed in time while saving energy, so it fades.</string>
     <string name="automix_reason_not_analyzed">No mix now: the next song could not be analysed in time, so it fades.</string>
+    <string name="automix_reason_no_next">No mix now: the next song is not in the local queue yet (Spotify owns the queue), so it fades.</string>
     <string name="notify_releases_channel">New releases</string>
     <string name="notify_release_title">New from %1$s</string>
     <string name="settings_release_notify">New release notifications</string>

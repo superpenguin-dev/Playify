@@ -21,6 +21,7 @@ fun autoMixReasonText(reason: AutoMix.Reason?): Int? = when (reason) {
     AutoMix.Reason.MobileData -> R.string.automix_reason_mobile_data
     AutoMix.Reason.Frugal -> R.string.automix_reason_frugal
     AutoMix.Reason.NotAnalyzed -> R.string.automix_reason_not_analyzed
+    AutoMix.Reason.NoNext -> R.string.automix_reason_no_next
 }
 
 /** The explanation shown once, the first time AutoMix is picked in Transitions (both looks). */

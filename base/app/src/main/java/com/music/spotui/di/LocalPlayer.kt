@@ -784,7 +784,14 @@ object LocalPlayer {
         if (!p.isPlaying) return false
         val next = p.nextMediaItemIndex
         val canMix = next != C.INDEX_UNSET && !LocalRepeat.loopsSong(repeat, p.mediaItemCount) && p.playWhenReady
-        if (!canMix) { if (m != null) cancelMix("no next song"); whyNot(null); return true }
+        if (!canMix) {
+            if (m != null) cancelMix("no next song")
+            // Honest status instead of "no mix planned yet" forever: with a one-song local
+            // queue (Spotify owns the queue, extension songs are mirrored one by one) there
+            // is nothing to mix into.
+            whyNot(if (next == C.INDEX_UNSET) com.music.spotui.automix.AutoMix.Reason.NoNext else null)
+            return true
+        }
         val nextId = p.getMediaItemAt(next).mediaId
         // The next song changed (queue edited): the deck prepared for another one goes.
         if (m != null && (m.toIndex != next || m.toId != nextId)) cancelMix("the next song changed")
