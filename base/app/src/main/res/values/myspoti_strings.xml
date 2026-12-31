@@ -47,6 +47,7 @@
     <string name="lyrics_share_image">Share as image</string>
     <string name="lyrics_share_text">Share as text</string>
     <string name="lyrics_share_spotify_code">Spotify Code</string>
+    <string name="lyrics_share_failed">Sharing the lyrics image failed</string>
     <string name="lyrics_share_app_name">App name (Apify)</string>
     <string name="lyrics_extra_title">More lyrics sources</string>
     <string name="settings_section_lyrics">Lyrics</string>

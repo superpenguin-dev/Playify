@@ -23,7 +23,7 @@ object AppleAlbumDescription {
         val cleanArtist = artist.substringBefore(",").trim()
         val cleanAlbum = album.trim()
         if (cleanArtist.isBlank() || cleanAlbum.isBlank()) return ""
-        val key = normalizeAppleName(cleanArtist) + "|" + normalizeAppleName(cleanAlbum)
+        val key = AppleMotionArtwork.languageTag() + "|" + normalizeAppleName(cleanArtist) + "|" + normalizeAppleName(cleanAlbum)
         cache[key]?.let { return it.takeIf { text -> text !== NONE }.orEmpty() }
         val (text, conclusive) = withContext(Dispatchers.IO) {
             runCatching { fetch(cleanArtist, cleanAlbum) }.getOrDefault("" to false)
@@ -35,12 +35,17 @@ object AppleAlbumDescription {
 
     private fun fetch(artist: String, album: String): Pair<String, Boolean> {
         val bearer = AppleMotionArtwork.webToken() ?: return "" to false
-        val fronts = listOf(AppleMotionArtwork.storefront(), "us").distinct()
+        // Device storefront in the app's language first, US English as the fallback,
+        // so descriptions follow the chosen language wherever Apple has them.
+        val fronts = listOf(
+            AppleMotionArtwork.storefront() to AppleMotionArtwork.languageTag(),
+            "us" to "en-US",
+        ).distinct()
         var searched = false
         var failed = false
         val candidates = mutableListOf<AppleAlbumCandidate>()
-        for (front in fronts) {
-            val found = AppleMotionArtwork.catalogSearch(artist, album, front, bearer)
+        for ((front, lang) in fronts) {
+            val found = AppleMotionArtwork.catalogSearch(artist, album, front, bearer, lang)
             if (found == null) failed = true else { searched = true; candidates += found }
         }
         if (!searched) return "" to false
@@ -49,9 +54,9 @@ object AppleAlbumDescription {
         // when the search result came without them.
         ranked.firstOrNull { it.description.isNotBlank() }?.let { return it.description to true }
         for (candidate in ranked) {
-            for (front in fronts) {
+            for ((front, lang) in fronts) {
                 val body = AppleMotionArtwork.get(
-                    "https://amp-api.music.apple.com/v1/catalog/$front/albums/${candidate.id}",
+                    "https://amp-api.music.apple.com/v1/catalog/$front/albums/${candidate.id}?l=$lang",
                     mapOf("Authorization" to "Bearer $bearer", "Origin" to "https://music.apple.com"),
                 )
                 if (body == null) { failed = true; continue }

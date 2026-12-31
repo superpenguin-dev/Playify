@@ -143,10 +143,11 @@ object AppleMotionArtwork {
     }
 
     /** The web player's own catalog search: far better album results than the iTunes search. */
-    internal fun catalogSearch(artist: String, album: String, front: String, bearer: String): List<AppleAlbumCandidate>? {
+    internal fun catalogSearch(artist: String, album: String, front: String, bearer: String, lang: String? = null): List<AppleAlbumCandidate>? {
         val term = URLEncoder.encode("$artist $album", "UTF-8")
+        val locale = lang?.let { "&l=" + URLEncoder.encode(it, "UTF-8") }.orEmpty()
         val body = get(
-            "https://amp-api.music.apple.com/v1/catalog/$front/search?term=$term&types=albums&limit=10",
+            "https://amp-api.music.apple.com/v1/catalog/$front/search?term=$term&types=albums&limit=10$locale",
             mapOf("Authorization" to "Bearer $bearer", "Origin" to "https://music.apple.com"),
         ) ?: return null
         return parseCatalogCandidates(body)
@@ -175,6 +176,12 @@ object AppleMotionArtwork {
 
     internal fun storefront(): String =
         Locale.getDefault().country.lowercase(Locale.ROOT).takeIf { it.length == 2 } ?: "us"
+
+    /** The app's language (per-app locale first, then the phone's), as a BCP 47 tag. */
+    internal fun languageTag(): String =
+        androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
+            .takeIf { !it.isEmpty }?.get(0)?.toLanguageTag()
+            ?: Locale.getDefault().toLanguageTag().ifBlank { "en-US" }
 
     internal fun get(url: String, headers: Map<String, String> = emptyMap()): String? {
         val request = Request.Builder().url(url)
