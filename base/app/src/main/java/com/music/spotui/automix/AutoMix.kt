@@ -248,6 +248,8 @@ object AutoMix {
         Frugal,
         /** Not analysed in time, or the analysis failed: the songs change with a plain fade. */
         NotAnalyzed,
+        /** No next song in the local queue: Spotify owns the queue and hands songs over one by one. */
+        NoNext,
     }
 
     /** The reason LocalPlayer found for the next pair (null: it is mixed, or still being analysed). */
@@ -287,7 +289,7 @@ object AutoMix {
 
     // ── Analysis ──
 
-    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "automix").apply { priority = Thread.MIN_PRIORITY; isDaemon = true } }
+    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "automix").apply { priority = Thread.NORM_PRIORITY - 2; isDaemon = true } }
     private val memory = object : LinkedHashMap<String, TrackAnalysis>(16, .75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, TrackAnalysis>?) = size > 24
     }
@@ -340,12 +342,20 @@ object AutoMix {
                     if (cached != null) publish(uri, k, cached, epoch, ready) else pending += uri
                 }
                 if (pending.isNotEmpty()) waitForThePage()
-                for (uri in pending) {
-                    val id = requestId(uri)
-                    if (epoch != cacheEpoch || id !in wanted) continue
-                    val result = analyse(uri, epoch)
-                    if (result != null) publish(uri, result.first, result.second, epoch, ready)
+                // The pair is analysed side by side, not one after the other: sequential
+                // hi-res decodes took so long that the mix was rarely planned in time.
+                val pool = java.util.concurrent.Executors.newFixedThreadPool(2) { r ->
+                    Thread(r, "automix-analyse").apply { priority = Thread.NORM_PRIORITY - 2; isDaemon = true }
                 }
+                try {
+                    pending.map { uri -> pool.submit {
+                        val id = requestId(uri)
+                        if (epoch == cacheEpoch && id in wanted) {
+                            val result = analyse(uri, epoch)
+                            if (result != null) publish(uri, result.first, result.second, epoch, ready)
+                        }
+                    } }.forEach { runCatching { it.get() } }
+                } finally { pool.shutdown() }
             } finally { synchronized(memory) { jobs.forEach { asked -= requestId(it) } } }
         }
     }
@@ -449,7 +459,7 @@ object AutoMix {
     private var modelFailed = false
 
     /** Beat This, loaded once on the worker (null if it cannot run here: the onsets then decide alone). */
-    private fun model(): BeatThis? {
+    @Synchronized private fun model(): BeatThis? {
         if (beatThis != null || modelFailed) return beatThis
         return try {
             BeatThis(Graph.app.assets.open("automix/beat-this-small0-int8.onnx").use { it.readBytes() }, THREADS).also { beatThis = it }
