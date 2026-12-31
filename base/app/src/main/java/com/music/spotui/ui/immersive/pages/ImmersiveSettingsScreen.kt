@@ -1252,11 +1252,9 @@ private fun DisplayPage(open: (SettingsPage) -> Unit, back: () -> Unit) {
                     )
                 }
                 row { ImmersiveSwitchRow(stringResource(R.string.player_cover_animation), checked = com.music.spotui.data.preferences.CoverAnimationPref.on, onChecked = { com.music.spotui.data.preferences.CoverAnimationPref.set(ctx, it) }, detail = stringResource(R.string.player_cover_animation_detail) + "\n" + com.music.spotui.data.api.AppleMotionArtwork.diagnostics.value) }
+                row { ImmersiveSwitchRow(stringResource(R.string.track_stats_title), checked = com.music.spotui.data.preferences.TrackStatsPref.on, onChecked = { com.music.spotui.data.preferences.TrackStatsPref.set(ctx, it) }, detail = stringResource(R.string.track_stats_detail)) }
             }
-            row {
-                ImmersiveSwitchRow(stringResource(R.string.settings_player_source_title), checked = com.music.spotui.data.preferences.PlayerSourceLinePref.on,
-                    onChecked = { com.music.spotui.data.preferences.PlayerSourceLinePref.set(ctx, it) }, detail = stringResource(R.string.settings_player_source_detail))
-            }
+            row { ImmersiveSwitchRow(stringResource(R.string.settings_player_source_title), checked = com.music.spotui.data.preferences.PlayerSourceLinePref.on, onChecked = { com.music.spotui.data.preferences.PlayerSourceLinePref.set(ctx, it) }, detail = stringResource(R.string.settings_player_source_detail)) }
             row {
                 ImmersiveSwitchRow(stringResource(R.string.artwork_loop_title), checked = com.music.spotui.data.preferences.ArtworkLoopPref.on,
                     onChecked = { com.music.spotui.data.preferences.ArtworkLoopPref.set(ctx, it) }, detail = stringResource(R.string.artwork_loop_detail))

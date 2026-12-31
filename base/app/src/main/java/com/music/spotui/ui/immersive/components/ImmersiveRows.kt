@@ -103,11 +103,18 @@ fun ImmersiveSongRow(
         targetValue = if (current) Immersive.Accent else Immersive.Text,
         label = "immersive song row title",
     )
-    val subtitle = subtitleOverride ?: if (showAlbum && song.album.isNotBlank() && song.singer.isNotBlank()) {
+    val baseSubtitle = subtitleOverride ?: if (showAlbum && song.album.isNotBlank() && song.singer.isNotBlank()) {
         "${song.singer} · ${song.album}"
     } else {
         song.singer.ifBlank { song.album }
     }
+    // BPM/key stats (Settings > Display), appended to the artist line when Spotify knows them.
+    val showStats = com.music.spotui.data.preferences.TrackStatsPref.on && !song.isEpisode
+    if (showStats) androidx.compose.runtime.LaunchedEffect(song.spotifyTrackId) {
+        com.music.spotui.data.api.TrackStatsStore.ensure(listOf(song.spotifyTrackId))
+    }
+    val statsLabel = if (showStats) com.music.spotui.data.api.TrackStatsStore.peek(song.spotifyTrackId)?.label() else null
+    val subtitle = if (statsLabel.isNullOrBlank()) baseSubtitle else "$baseSubtitle · $statsLabel"
     RowScaffold(
         title = song.title,
         subtitle = subtitle,

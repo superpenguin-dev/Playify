@@ -809,11 +809,10 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
         !hasLocalAdditions && PlaylistReorder.allowed(p.type, vm.editableContext.value, p.isBlend, sort.isCustom, p.complete, find, p.tracks.map { it.rowUid })
     }
     val reordering = moving && canMove
-    // Unique and stable for a given list: a playlist can hold the same song twice (the id alone
-    // is not unique) and the index changes at every sort (which would lose every item). Made with
-    // the rows in one derived state: the list re-reads its rows outside composition (a like, a
-    // search letter), and keys remembered apart from them could be one list behind (a crash).
-    // Rows that move are keyed by their own id, which goes with them wherever they are put.
+    // Rows and keys in one derived state (the list re-reads rows outside composition);
+    // moving rows are keyed by their own id, which goes with them wherever they are put.
+    if (sort.sort == TrackSort.BPM || sort.sort == TrackSort.KEY) androidx.compose.runtime.LaunchedEffect(playTracks) {
+        com.music.spotui.data.api.TrackStatsStore.ensure(playTracks.map { it.spotifyTrackId }) }
     val shown by remember(p, find, sort, reordering, playTracks) {
         derivedStateOf {
             val found = if (findable) playTracks.filter { com.music.spotui.ui.components.matchesFind(find, it.title, it.singer, it.album) } else playTracks
@@ -1527,10 +1526,8 @@ private fun TrackRow(
             .then(if ((song.playable || hasExtensionSource) && !com.music.spotui.data.preferences.HiddenSongs.isHidden(song.spotifyTrackId)) Modifier else Modifier.alpha(0.4f))
             .clickable {
                 onClick()
-                // Spotify's playability flag is per market and can be wrong (testers heard greyed
-                // "region" tracks play in the official app), so a greyed row is still tried. If the
-                // player has not moved to it a few seconds later, the reason is said — a tap that
-                // appears to do nothing is what makes the app look broken.
+                // Spotify's playability flag can be wrong per market, so a greyed row is still
+                // tried; if the player has not moved to it a few seconds later, the reason is said.
                 if (!song.playable && !hasExtensionSource) scope.launch {
                     kotlinx.coroutines.delay(UNAVAILABLE_CHECK_MS)
                     val playing = SongPlayer.nowPlaying.value.uri
@@ -1543,9 +1540,7 @@ private fun TrackRow(
                     }
                 }
             }
-            // The 8 dp above and below are the cover's and the words' own, not the row's: the ⋮
-            // answers in a 48 dp square (its 24 dp glyph was the whole target) and would make the
-            // row taller. The end padding gives back the square's 12 dp beside the glyph.
+            // The ⋮ answers in a 48 dp square; the end padding gives back its 12 dp beside the glyph.
             .padding(start = 16.dp, end = if (handle == null) 4.dp else 16.dp)
     ) {
         if (showCover) {
@@ -1575,7 +1570,10 @@ private fun TrackRow(
                     ExplicitBadge()
                     Spacer(Modifier.width(6.dp))
                 }
-                Text(song.singer, color = AppText.copy(alpha = 0.7f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val showStats = com.music.spotui.data.preferences.TrackStatsPref.on && !song.isEpisode
+                if (showStats) androidx.compose.runtime.LaunchedEffect(song.spotifyTrackId) { com.music.spotui.data.api.TrackStatsStore.ensure(listOf(song.spotifyTrackId)) }
+                val statsLabel = if (showStats) com.music.spotui.data.api.TrackStatsStore.peek(song.spotifyTrackId)?.label() else null
+                Text(if (statsLabel.isNullOrBlank()) song.singer else "${song.singer} · $statsLabel", color = AppText.copy(alpha = 0.7f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (hasExtensionSource) {
                 Text(
@@ -1758,19 +1756,24 @@ enum class TrackSort(val label: Int) {
     ARTIST(R.string.track_sort_artist),
     ALBUM(R.string.track_sort_album),
     DURATION(R.string.track_sort_duration),
-    ADDED(R.string.track_sort_added);
+    ADDED(R.string.track_sort_added),
+    BPM(R.string.track_sort_bpm),
+    KEY(R.string.track_sort_key);
 
     internal fun natural(songs: List<SongsModel>): List<SongsModel> {
-        // One collator per thread: sorting runs at every sort change, not at every recomposition.
-        val text = textOrder.get()
+        val text = textOrder.get() // One collator per thread (none is thread-safe).
+        // Reading the stats version makes a BPM/key sort re-run as the stats land.
+        if (this == BPM || this == KEY) com.music.spotui.data.api.TrackStatsStore.version.intValue
         return when (this) {
             CUSTOM -> songs
             TITLE -> songs.sortedWith { a, b -> text.compare(a.title, b.title) }
             ARTIST -> songs.sortedWith { a, b -> text.compare(a.singer, b.singer).takeIf { it != 0 } ?: text.compare(a.album, b.album) }
             ALBUM -> songs.sortedWith { a, b -> text.compare(a.album, b.album).takeIf { it != 0 } ?: text.compare(a.title, b.title) }
             DURATION -> songs.sortedBy { it.durationMs }
-            // Newest first; ISO 8601 dates sort as text.
-            ADDED -> songs.sortedByDescending { it.addedAt }
+            ADDED -> songs.sortedByDescending { it.addedAt } // Newest first; ISO dates sort as text.
+            // Unknown stats last, in list order (the sort is stable).
+            BPM -> songs.sortedBy { com.music.spotui.data.api.TrackStatsStore.peek(it.spotifyTrackId)?.bpm?.takeIf { b -> b > 0 } ?: Double.MAX_VALUE }
+            KEY -> songs.sortedBy { com.music.spotui.data.api.TrackStatsStore.peek(it.spotifyTrackId)?.keyOrder ?: Int.MAX_VALUE }
         }
     }
 }

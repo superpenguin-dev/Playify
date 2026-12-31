@@ -430,10 +430,9 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
         !hasLocalAdditions && PlaylistReorder.allowed(p.type, vm.editableContext.value, p.isBlend, sort.isCustom, p.complete, find, p.tracks.map { it.rowUid })
     }
     val reordering = moving && canMove
-    // The rows and their keys in one derived state: the list re-reads its rows outside composition
-    // (a search letter, the "×" of the search), and keys remembered apart from them were one list
-    // behind (a list that grows on the "×" ran out of keys: a crash). Rows that move are keyed by
-    // their own id, which goes with them wherever they are put.
+    // Rows and keys in one derived state; moving rows keyed by their own id.
+    if (sort.sort == com.music.spotui.ui.screens.TrackSort.BPM || sort.sort == com.music.spotui.ui.screens.TrackSort.KEY)
+        androidx.compose.runtime.LaunchedEffect(playTracks) { com.music.spotui.data.api.TrackStatsStore.ensure(playTracks.map { it.spotifyTrackId }) }
     val shown by remember(p, find, sort, reordering, playTracks) {
         derivedStateOf {
             val found = if (findable) playTracks.filter { matchesFind(find, it.title, it.singer, it.album) } else playTracks
