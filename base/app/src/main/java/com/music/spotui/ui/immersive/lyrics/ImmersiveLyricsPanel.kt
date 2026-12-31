@@ -142,7 +142,7 @@ import com.music.spotui.ui.immersive.components.ImmersiveButton
 import com.music.spotui.ui.immersive.components.immersiveClickable
 import com.music.spotui.ui.immersive.glass
 import com.music.spotui.ui.immersive.player.drawSweepBand
-import com.music.spotui.ui.components.shareLyricLines
+import com.music.spotui.ui.components.LyricsShareOptions
 
 internal class BlurEffectCache {
     private var lastRadius = Float.NaN
@@ -210,6 +210,7 @@ fun ImmersiveLyricsPanel(
     val selecting by vm.selecting.collectAsState()
     val picked by vm.picked.collectAsState()
     var sourcesOpen by remember { mutableStateOf(false) }
+    var shareOpen by remember { mutableStateOf(false) }
     // Back and closing the panel end the picking before anything else.
     androidx.activity.compose.BackHandler(enabled = selecting) { vm.stopSelecting() }
     DisposableEffect(vm) { onDispose { vm.stopSelecting() } }
@@ -322,10 +323,13 @@ fun ImmersiveLyricsPanel(
                             )
                         }
                     }
+                    if (shareOpen) picked?.let { range ->
+                        LyricsShareOptions(current.lyrics, range, title, artist) { shareOpen = false; vm.stopSelecting() }
+                    }
                     if (selecting) ShareBar(
                         canShare = picked != null,
                         onCancel = { vm.stopSelecting() },
-                        onShare = { picked?.let { shareLyricLines(context, current.lyrics, it, title, artist); vm.stopSelecting() } },
+                        onShare = { shareOpen = true },
                         modifier = Modifier.align(Alignment.BottomCenter).padding(contentPadding).padding(horizontal = Immersive.Gutter),
                     )
                 }

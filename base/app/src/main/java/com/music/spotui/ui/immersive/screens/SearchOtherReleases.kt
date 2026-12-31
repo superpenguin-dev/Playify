@@ -35,9 +35,10 @@ internal fun otherReleasesOf(top: SongsModel, songs: List<SongsModel>): List<Son
     val base = baseTitle(top.title)
     val artist = top.singer.substringBefore(",").trim().lowercase()
     if (base.isBlank() || artist.isBlank()) return emptyList()
-    return songs.drop(1).filter { song ->
+    return songs.filter { song ->
+        val singer = song.singer.substringBefore(",").trim().lowercase()
         baseTitle(song.title) == base &&
-            song.singer.substringBefore(",").trim().lowercase() == artist &&
+            (singer == artist || singer.startsWith(artist) || artist.startsWith(singer)) &&
             song.spotifyTrackId != top.spotifyTrackId
     }.distinctBy { it.spotifyTrackId.ifBlank { it.id.toString() } }
 }

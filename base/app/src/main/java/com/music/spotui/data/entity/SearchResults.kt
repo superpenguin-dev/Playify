@@ -8,4 +8,6 @@ data class SearchResults(
     val shows: List<PodcastModel> = emptyList(),
     val episodes: List<SongsModel> = emptyList(),
     val playlists: List<LibraryEntry> = emptyList(),
+    /** Extra track hits for the top song, so other releases can be picked out. */
+    val otherReleaseCandidates: List<SongsModel> = emptyList(),
 )

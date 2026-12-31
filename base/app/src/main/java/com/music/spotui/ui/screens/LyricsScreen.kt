@@ -122,7 +122,7 @@ import com.music.spotui.data.preferences.isLyricsExtraSources
 import com.music.spotui.data.preferences.setLyricsExtraSources
 import com.music.spotui.di.SongPlayer
 import com.music.spotui.ui.components.rememberFrameClock
-import com.music.spotui.ui.components.shareLyricLines
+import com.music.spotui.ui.components.LyricsShareOptions
 import com.music.spotui.ui.viewmodel.LyricsViewModel
 import app.myspoti.engine.R
 import kotlinx.coroutines.delay
@@ -529,6 +529,7 @@ fun LyricsScreen(
     var sourcesOpen by remember { mutableStateOf(false) }
     // Lines picked to share: a long press on a line, or "Share lyrics" in the menu, starts it.
     val selecting by vm.selecting.collectAsState()
+    var shareOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val picked by vm.picked.collectAsState()
     androidx.activity.compose.BackHandler(enabled = selecting) { vm.stopSelecting() }
     DisposableEffect(Unit) { onDispose { vm.stopSelecting() } }
@@ -711,12 +712,9 @@ fun LyricsScreen(
                     }
                 }
                 }
-                if (selecting) LyricsSelectionBar(
-                    palette = palette,
-                    canShare = picked != null,
-                    onCancel = { vm.stopSelecting() },
-                    onShare = { picked?.let { shareLyricLines(context, l, it, title, artist); vm.stopSelecting() } },
-                ) else LyricsControls(
+                if (shareOpen) picked?.let { range -> LyricsShareOptions(l, range, title, artist) { shareOpen = false; vm.stopSelecting() } }
+                if (selecting) LyricsSelectionBar(palette = palette, canShare = picked != null,
+                    onCancel = { vm.stopSelecting() }, onShare = { shareOpen = true }) else LyricsControls(
                     palette = palette,
                     position = position,
                     showTranslate = true,

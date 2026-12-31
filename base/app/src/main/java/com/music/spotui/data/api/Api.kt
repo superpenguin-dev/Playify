@@ -491,13 +491,16 @@ class Api constructor(
             artists = music.artists.items.map(::artistOf),
             playlists = music.playlists.items.map(::playlistEntry),
         )
-        emit(Response.Success(base))
+        var current = base; emit(Response.Success(current)) // "All" carries few tracks; see below.
+        base.songs.firstOrNull()?.let { top ->
+            val v = searchRequest { api.search.tracks("${top.title} ${top.singer.substringBefore(",")}", limit = 50).items.map(::songOf) }.getOrDefault(emptyList())
+            if (v.isNotEmpty()) { current = current.copy(otherReleaseCandidates = v); emit(Response.Success(current)) } }
         val (shows, episodes) = coroutineScope {
             val s = async { searchRequest { api.search.shows(query, limit = 12).items }.getOrDefault(emptyList()) }
             val e = async { searchRequest { api.search.episodes(query, limit = 12).items }.getOrDefault(emptyList()) }
             s.await() to e.await()
         }
-        if (shows.isNotEmpty() || episodes.isNotEmpty()) emit(Response.Success(base.copy(
+        if (shows.isNotEmpty() || episodes.isNotEmpty()) emit(Response.Success(current.copy(
             shows = shows.map { PodcastModel(it.uri.substringAfterLast(':'), it.title, it.subtitle.orEmpty(), cover(it.images)) },
             episodes = episodes.map(::episodeSong),
         )))

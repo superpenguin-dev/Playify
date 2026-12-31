@@ -21,7 +21,7 @@ val gitCommit = providers.exec {
     isIgnoreExitValue = true
 }.standardOutput.asText.get().trim().ifEmpty { "unknown" }
 extra["reveraVersionName"] = providers.gradleProperty("appVersionName").orElse("2.0-beta.1").get()
-extra["reveraVersionCode"] = providers.gradleProperty("appVersionCode").orElse("200001").get().toInt()
+extra["reveraVersionCode"] = providers.gradleProperty("appVersionCode").orElse("200002").get().toInt()
 extra["reveraGitCommit"] = gitCommit
 
 val slopBaselineFile = layout.projectDirectory.file("config/slop-guard-baseline.properties")
