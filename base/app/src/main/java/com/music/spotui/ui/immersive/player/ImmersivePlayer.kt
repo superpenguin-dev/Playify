@@ -605,6 +605,8 @@ fun ImmersivePlayer(
     val (prevCoverUrl, nextCoverUrl) = rememberNeighborCovers()
     PreloadNeighborCovers(prevCoverUrl, nextCoverUrl)
     val shownCoverUrl = coverSwipe.outgoingCoverUrl ?: coverSwipe.overrideCoverUrl ?: state.coverUrl
+    val mixingTransition = com.music.spotui.ui.components.rememberMixingTransition(
+        state.trackId.ifBlank { state.title + state.artist }, state.blend != null || state.mixCue?.mixing == true)
     val swipeSign by remember(coverSwipe) {
         derivedStateOf {
             when {
@@ -735,7 +737,7 @@ fun ImmersivePlayer(
                 onMore = if (navController != null && state.song != null) ({ showMenu = true }) else null,
                 onSource = { showQuality = true },
                 onSourceLong = { showNerd = true },
-                sidePane = sidePane, canvasShowing = canvasUrl != null,
+                sidePane = sidePane, canvasShowing = canvasUrl != null, mixingTransition = mixingTransition,
             ) else {
                 val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                 // Interpolate the expanded cover; every size collapses to the same thumbnail, and
@@ -903,10 +905,10 @@ fun ImmersivePlayer(
                                             beat *
                                             (1f - 0.06f * dragFrac)
                                     }
-                                    translationX = dx
+                                    translationX = dx + mixingTransition.coverSlideFrac() * size.width * (1f - p())
                                     rotationZ = if (heroMode) 0f else (dx / span) * 4.5f * (1f - p())
-                                    scaleX = scale
-                                    scaleY = scale
+                                    scaleX = scale * mixingTransition.coverScale()
+                                    scaleY = scale * mixingTransition.coverScale()
                                     alpha = (1f - opened) * (1f - 0.18f * dragFrac) * coverSwipe.enterAlpha.value
                                     if (!heroMode) {
                                         shadowElevation = 10.dp.toPx() * (1f - p()) * (1f - opened)
@@ -916,7 +918,7 @@ fun ImmersivePlayer(
                                 }
                                 .background(Color.Black.copy(alpha = 0.18f)),
                         ) {
-                            SmoothCoverImage(shownCoverUrl, Modifier.fillMaxSize(), decodePx = COVER_DECODE_PX)
+                            SmoothCoverImage(shownCoverUrl, Modifier.fillMaxSize(), decodePx = COVER_DECODE_PX, fadeMs = if (com.music.spotui.data.preferences.MixingAnimationPref.on) 450 else 240)
                             if (coverSwipe.overrideCoverUrl == null && coverSwipe.outgoingCoverUrl == null) {
                                 SongBlendCover(blend, Modifier.fillMaxSize()) { it.override(COVER_DECODE_PX) }
                             }
@@ -955,6 +957,7 @@ fun ImmersivePlayer(
                                 ) { placeable.placeRelative(start, 0) }
                             }
                             .height(HEADER_HEIGHT)
+                            .graphicsLayer { translationX = mixingTransition.titleSlideFrac() * size.width; alpha = mixingTransition.titleAlpha() }
                             .dragToClose(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1198,7 +1201,7 @@ private fun RowScope.PlayerCredits(
         if (next == shownWords) return@LaunchedEffect
         if (coverSwipe.creditsAlpha.value > 0.05f && (state.blend?.wordsAlpha() ?: 1f) > 0.05f) {
             // Bounded: an automatic track change has no dip, and the words must still follow.
-            kotlinx.coroutines.withTimeoutOrNull(450) {
+            kotlinx.coroutines.withTimeoutOrNull(if (com.music.spotui.data.preferences.MixingAnimationPref.on) 320 else 450) {
                 androidx.compose.runtime.snapshotFlow {
                     minOf(coverSwipe.creditsAlpha.value, state.blend?.wordsAlpha() ?: 1f)
                 }.collect { if (it <= 0.05f) throw kotlinx.coroutines.CancellationException() }
@@ -1386,6 +1389,7 @@ private fun LandscapePlayer(
     onSource: () -> Unit,
     onSourceLong: () -> Unit = {},
     sidePane: Boolean = false, canvasShowing: Boolean = false,
+    mixingTransition: com.music.spotui.ui.components.MixingTransition,
 ) {
     val expansion = animateFloatAsState(
         if (lyricsFullscreen) 1f else 0f,
@@ -1471,8 +1475,8 @@ private fun LandscapePlayer(
                                             val dx = coverSwipe.offsetX.value
                                             val span = (size.width + TRACK_SWIPE_CARD_GAP.toPx()).coerceAtLeast(1f)
                                             val dragFrac = (abs(dx) / span).coerceIn(0f, 1f)
-                                            val s = pauseScale.value * beat * (1f - 0.06f * dragFrac)
-                                            translationX = dx
+                                            val s = pauseScale.value * beat * (1f - 0.06f * dragFrac) * mixingTransition.coverScale()
+                                            translationX = dx + mixingTransition.coverSlideFrac() * size.width
                                             rotationZ = (dx / span) * 4.5f
                                             scaleX = s
                                             scaleY = s
@@ -1483,7 +1487,7 @@ private fun LandscapePlayer(
                                         }
                                         .background(Color.Black.copy(alpha = 0.18f)),
                                 ) {
-                                    SmoothCoverImage(shownCoverUrl, Modifier.fillMaxSize(), decodePx = COVER_DECODE_PX)
+                                    SmoothCoverImage(shownCoverUrl, Modifier.fillMaxSize(), decodePx = COVER_DECODE_PX, fadeMs = if (com.music.spotui.data.preferences.MixingAnimationPref.on) 450 else 240)
                                     if (coverSwipe.overrideCoverUrl == null && coverSwipe.outgoingCoverUrl == null) {
                                         SongBlendCover(state.blend, Modifier.fillMaxSize()) { it.override(COVER_DECODE_PX) }
                                     }
@@ -1509,7 +1513,7 @@ private fun LandscapePlayer(
                         visible = panel == Panel.NONE && !state.adPlaying && com.music.spotui.data.preferences.PlayerLyricsCardPref.shown,
                         onOpenLyrics = onToggleLyrics,
                     )
-                    Row(Modifier.fillMaxWidth().height(HEADER_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(HEADER_HEIGHT).graphicsLayer { translationX = mixingTransition.titleSlideFrac() * size.width; alpha = mixingTransition.titleAlpha() }, verticalAlignment = Alignment.CenterVertically) {
                         PlayerCredits(state, actions, tint, scrolls = true, collapse = { 0f }, coverSwipe = coverSwipe, onMore = onMore)
                     }
                     Spacer(Modifier.height(4.dp))
