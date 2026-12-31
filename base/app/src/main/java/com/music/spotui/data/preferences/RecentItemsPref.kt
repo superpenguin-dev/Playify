@@ -77,6 +77,7 @@ private fun JSONObject.toRecentItem(): RecentItem = RecentItem(
 )
 
 fun getRecentItems(context: Context): List<RecentItem> {
+    if (AnonymousPref.on) return emptyList()
     val raw = context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY, null)
         ?: return emptyList()
     return runCatching {
@@ -92,7 +93,7 @@ private fun save(context: Context, items: List<RecentItem>) {
 }
 
 fun addRecentItem(context: Context, item: RecentItem) {
-    if (item.name.isBlank()) return
+    if (AnonymousPref.on || item.name.isBlank()) return
     val rest = getRecentItems(context).filterNot { it.type == item.type && it.key == item.key }
     save(context, (listOf(item) + rest).take(MAX_ITEMS))
 }
