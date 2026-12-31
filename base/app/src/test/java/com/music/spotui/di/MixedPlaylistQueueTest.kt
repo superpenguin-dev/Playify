@@ -71,6 +71,13 @@ class MixedPlaylistQueueTest {
         assertEquals("ytmusic:track:fnZ-34AQTVE", plan.currentUri())
     }
 
+    @Test fun localAfterGivesTheDownloadedRunForAutoMix() {
+        val a = spotifySong(1, "a"); val b = spotifySong(2, "b"); val c = spotifySong(3, "c"); val d = spotifySong(4, "d")
+        val plan = MixedQueuePlan("list", "List", listOf(a, b, c, d), 0) { it == b || it == c }
+        assertEquals(listOf(b, c), plan.localAfter())
+        assertEquals(emptyList<SongsModel>(), plan.localAfter(2))
+    }
+
     @Test fun streamingDoesNotPreloadPastTheCurrentSongInADownloadPriorityQueue() {
         val saved = spotifySong(1, "saved")
         val a = spotifySong(2, "a")

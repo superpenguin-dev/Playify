@@ -135,7 +135,8 @@ object ExtensionAudio {
                 keep(key, stream)
                 com.music.spotui.di.YtmWebPlayback.stop()
                 com.music.spotui.di.YtmWebPlayback.awaitStopped()
-                if (isLatest()) LocalPlayer.play(listOf(localTrack(song)), 0, context = context,
+                if (isLatest()) LocalPlayer.play(
+                    com.music.spotui.di.MixedPlaylistQueue.queueWithNextLocal(localTrack(song)), 0, context = context,
                     contextUri = contextUri, startMs = startMs, keepMixedQueue = true)
             }
             true
@@ -451,7 +452,9 @@ object ExtensionAudio {
                 com.music.spotui.di.YtmWebPlayback.awaitStopped()
                 if (isLatest()) {
                     val keepMixed = list.size == 1 && com.music.spotui.di.MixedPlaylistQueue.owns(picked)
-                    LocalPlayer.play(tracks, at, shuffle = shuffle, context = context,
+                    // A downloaded next song joins the local queue, or AutoMix has nothing to mix into.
+                    val queue = if (keepMixed) com.music.spotui.di.MixedPlaylistQueue.queueWithNextLocal(tracks[at]) else tracks
+                    LocalPlayer.play(queue, if (keepMixed) 0 else at, shuffle = shuffle, context = context,
                         contextUri = contextUri, startMs = startMs, continues = !keepMixed, keepMixedQueue = keepMixed)
                 }
             } else AppLog.d("audio: ${picked.title} answered after a newer pick, not played")

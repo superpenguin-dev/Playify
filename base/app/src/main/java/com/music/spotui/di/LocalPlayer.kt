@@ -338,6 +338,7 @@ object LocalPlayer {
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && wentPastRepeat(p, p.previousMediaItemIndex)) return
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) startsAtZero(p)
             if (skipHidden(p, reason)) return
+            MixedPlaylistQueue.onLocalTransition(current())
             prefetchNext(p); continueIfLast(p)
         }
 
