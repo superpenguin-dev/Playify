@@ -136,8 +136,6 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import app.myspoti.engine.R
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.bumptech.glide.integration.compose.placeholder
 import com.music.spotui.ui.components.DevicesSheet
 import com.music.spotui.ui.immersive.sheets.ImmersiveSongOptionsSheet
 import com.music.spotui.ui.immersive.Immersive
@@ -146,6 +144,8 @@ import com.music.spotui.ui.immersive.lyrics.ImmersiveQueuePanel
 import com.music.spotui.ui.look.MeshGradientBackground
 import com.music.spotui.ui.look.MeshPalette
 import com.music.spotui.ui.look.lerp
+import com.music.spotui.ui.components.PreloadNeighborCovers
+import com.music.spotui.ui.components.SmoothCoverImage
 import com.music.spotui.ui.components.SongBlend
 import com.music.spotui.ui.components.SongBlendCover
 import com.music.spotui.ui.components.mixSqueeze
@@ -397,7 +397,7 @@ private class CoverSwipeController(private val scope: CoroutineScope) {
                 enterAlpha.snapTo(1f)
             }
             launch {
-                creditsAlpha.animateTo(0.18f, tween(durationMillis = slideMs / 2, easing = FastOutSlowInEasing))
+                creditsAlpha.animateTo(0f, tween(durationMillis = slideMs / 2, easing = FastOutSlowInEasing))
             }
             launch {
                 creditsOffsetX.animateTo(direction * effectiveSpan * 0.08f, tween(durationMillis = slideMs / 2, easing = FastOutSlowInEasing))
@@ -603,6 +603,7 @@ fun ImmersivePlayer(
     val gapPx = with(density) { TRACK_SWIPE_CARD_GAP.toPx() }
     val coverSwipe = rememberCoverSwipeController(state.coverUrl)
     val (prevCoverUrl, nextCoverUrl) = rememberNeighborCovers()
+    PreloadNeighborCovers(prevCoverUrl, nextCoverUrl)
     val shownCoverUrl = coverSwipe.outgoingCoverUrl ?: coverSwipe.overrideCoverUrl ?: state.coverUrl
     val swipeSign by remember(coverSwipe) {
         derivedStateOf {
@@ -882,15 +883,7 @@ fun ImmersivePlayer(
                                     }
                                     .background(Color.Black.copy(alpha = 0.18f)),
                             ) {
-                                GlideImage(
-                                    model = peekUrl,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    loading = placeholder(R.drawable.placeholder),
-                                    failure = placeholder(R.drawable.placeholder),
-                                    modifier = Modifier.fillMaxSize(),
-                                    requestBuilderTransform = { it.override(COVER_DECODE_PX) },
-                                )
+                                SmoothCoverImage(peekUrl, Modifier.fillMaxSize(), decodePx = COVER_DECODE_PX)
                             }
                         }
                         Box(
@@ -923,15 +916,7 @@ fun ImmersivePlayer(
                                 }
                                 .background(Color.Black.copy(alpha = 0.18f)),
                         ) {
-                            GlideImage(
-                                model = shownCoverUrl.takeIf { it.isNotBlank() },
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                loading = placeholder(R.drawable.placeholder),
-                                failure = placeholder(R.drawable.placeholder),
-                                modifier = Modifier.fillMaxSize(),
-                                requestBuilderTransform = { it.override(COVER_DECODE_PX) },
-                            )
+                            SmoothCoverImage(shownCoverUrl, Modifier.fillMaxSize(), decodePx = COVER_DECODE_PX)
                             if (coverSwipe.overrideCoverUrl == null && coverSwipe.outgoingCoverUrl == null) {
                                 SongBlendCover(blend, Modifier.fillMaxSize()) { it.override(COVER_DECODE_PX) }
                             }
@@ -1103,10 +1088,11 @@ private fun PlayerBackdrop(
         colorFadeMillis = if (blend == null) 1400 else 250,
     )
     if (portrait && coverUrl.isNotBlank()) {
-        GlideImage(
-            model = coverUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
+        SmoothCoverImage(
+            url = coverUrl,
+            decodePx = 96,
+            fadeMs = 700,
+            transform = { it.transform(BackdropBlurTransformation) },
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
@@ -1114,7 +1100,6 @@ private fun PlayerBackdrop(
                     scaleY = -1.35f
                     alpha = reflectionAlpha
                 },
-            requestBuilderTransform = { it.override(96).transform(BackdropBlurTransformation) },
         )
     }
     if (portrait) {
@@ -1205,6 +1190,23 @@ private fun RowScope.PlayerCredits(
     onCollapseLyrics: (() -> Unit)? = null,
 ) {
     val lineH = if (state.adPlaying) 24.sp else 23.sp
+    // The words on screen lag the state until the credits have dipped to invisible, so a skip
+    // never shows the new title ghosting through the old one's fade (or both at once).
+    var shownWords by remember { mutableStateOf(Triple(state.title, state.artist, state.explicit)) }
+    LaunchedEffect(state.title, state.artist, state.explicit, state.adPlaying) {
+        val next = Triple(state.title, state.artist, state.explicit)
+        if (next == shownWords) return@LaunchedEffect
+        if (coverSwipe.creditsAlpha.value > 0.05f && (state.blend?.wordsAlpha() ?: 1f) > 0.05f) {
+            // Bounded: an automatic track change has no dip, and the words must still follow.
+            kotlinx.coroutines.withTimeoutOrNull(450) {
+                androidx.compose.runtime.snapshotFlow {
+                    minOf(coverSwipe.creditsAlpha.value, state.blend?.wordsAlpha() ?: 1f)
+                }.collect { if (it <= 0.05f) throw kotlinx.coroutines.CancellationException() }
+            }
+        }
+        shownWords = next
+    }
+    val shownTitle = shownWords.first; val shownArtist = shownWords.second; val shownExplicit = shownWords.third
     Column(
         Modifier
             .weight(1f)
@@ -1219,7 +1221,7 @@ private fun RowScope.PlayerCredits(
             },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (state.explicit && !state.adPlaying) {
+            if (shownExplicit && !state.adPlaying) {
                 Box(
                     Modifier
                         .size(16.dp)
@@ -1236,7 +1238,7 @@ private fun RowScope.PlayerCredits(
                 Spacer(Modifier.width(7.dp))
             }
             Text(
-                text = if (state.adPlaying) stringResource(R.string.immersive_player_ad) else state.title,
+                text = if (state.adPlaying) stringResource(R.string.immersive_player_ad) else shownTitle,
                 style = Immersive.Title.copy(fontSize = 20.sp, lineHeight = lineH, fontWeight = FontWeight.Bold),
                 color = Color.White,
                 maxLines = 1,
@@ -1248,10 +1250,10 @@ private fun RowScope.PlayerCredits(
             )
         }
         if (!state.adPlaying) {
-            val credit = com.music.spotui.ui.components.rememberArtistCredit(state.trackId, state.artist, tint.copy(alpha = 0.78f)) { a -> actions.openArtistRef(a) }
-            val lineScrolls = com.music.spotui.ui.components.rememberArtistLineScrolls(state.artist)
+            val credit = com.music.spotui.ui.components.rememberArtistCredit(state.trackId, shownArtist, tint.copy(alpha = 0.78f)) { a -> actions.openArtistRef(a) }
+            val lineScrolls = com.music.spotui.ui.components.rememberArtistLineScrolls(shownArtist)
             Text(
-                text = credit?.takeIf { !lineScrolls.value } ?: androidx.compose.ui.text.AnnotatedString(state.artist),
+                text = credit?.takeIf { !lineScrolls.value } ?: androidx.compose.ui.text.AnnotatedString(shownArtist),
                 style = Immersive.Title.copy(fontSize = 20.sp, lineHeight = lineH, fontWeight = FontWeight.W500),
                 color = tint.copy(alpha = 0.78f),
                 maxLines = 1,
@@ -1458,15 +1460,7 @@ private fun LandscapePlayer(
                                             }
                                             .background(Color.Black.copy(alpha = 0.18f)),
                                     ) {
-                                        GlideImage(
-                                            model = peekUrl,
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Crop,
-                                            loading = placeholder(R.drawable.placeholder),
-                                            failure = placeholder(R.drawable.placeholder),
-                                            modifier = Modifier.fillMaxSize(),
-                                            requestBuilderTransform = { it.override(COVER_DECODE_PX) },
-                                        )
+                                        SmoothCoverImage(peekUrl, Modifier.fillMaxSize(), decodePx = COVER_DECODE_PX)
                                     }
                                 }
                                 Box(
@@ -1489,15 +1483,7 @@ private fun LandscapePlayer(
                                         }
                                         .background(Color.Black.copy(alpha = 0.18f)),
                                 ) {
-                                    GlideImage(
-                                        model = shownCoverUrl.takeIf { it.isNotBlank() },
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        loading = placeholder(R.drawable.placeholder),
-                                        failure = placeholder(R.drawable.placeholder),
-                                        modifier = Modifier.fillMaxSize(),
-                                        requestBuilderTransform = { it.override(COVER_DECODE_PX) },
-                                    )
+                                    SmoothCoverImage(shownCoverUrl, Modifier.fillMaxSize(), decodePx = COVER_DECODE_PX)
                                     if (coverSwipe.overrideCoverUrl == null && coverSwipe.outgoingCoverUrl == null) {
                                         SongBlendCover(state.blend, Modifier.fillMaxSize()) { it.override(COVER_DECODE_PX) }
                                     }

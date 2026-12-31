@@ -573,7 +573,8 @@ fun PlayerScreen(navController: NavController) {
                     else -> null
                 } ?: songCoverUri
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    GlideImage(
+                    com.music.spotui.ui.components.SmoothCoverImage(
+                        url = app.myspoti.host.android.Covers.large(cover),
                         modifier = (if (immersive) Modifier.fillMaxSize()
                             // Normal layout keeps the inset, rounded cover.
                             else Modifier.padding(horizontal = coverInset).aspectRatio(1f).clip(RoundedCornerShape(8.dp)))
@@ -587,10 +588,7 @@ fun PlayerScreen(navController: NavController) {
                                 val beat = if (page == 1) 1f + 0.025f * (mixPulse?.level() ?: 0f) else 1f
                                 val grow = (1f + (1f - shown) * 0.06f) * beat * (1f - 0.06f * kotlin.math.abs(slideFrac))
                                 scaleX = grow; scaleY = grow
-                            },
-                        model = app.myspoti.host.android.Covers.large(cover),
-                        contentScale = ContentScale.Crop,
-                        contentDescription = "")
+                            })
                     // The song a crossfade fades out, dissolving into this one.
                     if (page == 1) com.music.spotui.ui.components.SongBlendCover(
                         blend,

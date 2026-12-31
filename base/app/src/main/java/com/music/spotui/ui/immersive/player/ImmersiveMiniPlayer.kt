@@ -65,8 +65,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.myspoti.engine.R
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.bumptech.glide.integration.compose.placeholder
 import com.music.spotui.di.Haptics
 import com.music.spotui.di.SongPlayer
 import com.music.spotui.ui.immersive.Immersive
@@ -156,14 +154,7 @@ fun ImmersiveMiniPlayer(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(ART_CORNER)).background(Color.Black.copy(alpha = 0.18f))) {
-                GlideImage(
-                    model = cover.takeIf { it.isNotBlank() },
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    loading = placeholder(R.drawable.placeholder),
-                    failure = placeholder(R.drawable.placeholder),
-                    modifier = Modifier.size(40.dp),
-                )
+                com.music.spotui.ui.components.SmoothCoverImage(cover, Modifier.size(40.dp), decodePx = 160)
                 com.music.spotui.ui.components.SongBlendCover(blend, Modifier.size(40.dp))
             }
             Spacer(Modifier.width(10.dp))
