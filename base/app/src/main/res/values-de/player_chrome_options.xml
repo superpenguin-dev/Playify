@@ -9,6 +9,4 @@
     <string name="track_stats_detail">Tempo und Tonart (z. B. 128 BPM · 8A · A minor) in Songlisten anzeigen; Playlists lassen sich auch nach BPM oder Tonart sortieren</string>
     <string name="track_sort_bpm">BPM</string>
     <string name="track_sort_key">Tonart</string>
-    <string name="mixing_animation_title">Mixing-Übergang</string>
-    <string name="mixing_animation_detail">Songwechsel wie bei Apple Music: Cover und Titel sliden smooth, und während AutoMix oder Crossfade mixt, wächst das Cover und \"Mixing\" steht unter der Seekbar</string>
 </resources>
