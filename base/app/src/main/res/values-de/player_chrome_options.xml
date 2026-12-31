@@ -5,4 +5,8 @@
     <string name="player_cover_size_detail">Cover-Größe unterhalb von Vollbild anpassen</string>
     <string name="player_cover_animation">Album-Cover animieren</string>
     <string name="player_cover_animation_detail">Spielt das animierte Apple-Music-Album-Cover, wenn das Album eins hat; sonst bleibt das Cover still</string>
+    <string name="track_stats_title">BPM und Tonart anzeigen</string>
+    <string name="track_stats_detail">Tempo und Tonart (z. B. 128 BPM · 8A · A minor) in Songlisten anzeigen; Playlists lassen sich auch nach BPM oder Tonart sortieren</string>
+    <string name="track_sort_bpm">BPM</string>
+    <string name="track_sort_key">Tonart</string>
 </resources>
