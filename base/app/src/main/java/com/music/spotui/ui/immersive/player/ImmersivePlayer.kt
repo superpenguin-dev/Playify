@@ -157,6 +157,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -1198,10 +1199,12 @@ private fun RowScope.PlayerCredits(
         if (next == shownWords) return@LaunchedEffect
         if (coverSwipe.creditsAlpha.value > 0.05f && (state.blend?.wordsAlpha() ?: 1f) > 0.05f) {
             // Bounded: an automatic track change has no dip, and the words must still follow.
+            // first{}, not collect+throw: a thrown CancellationException would cancel this
+            // effect before shownWords is set, leaving the previous track's title on screen.
             kotlinx.coroutines.withTimeoutOrNull(450) {
                 androidx.compose.runtime.snapshotFlow {
                     minOf(coverSwipe.creditsAlpha.value, state.blend?.wordsAlpha() ?: 1f)
-                }.collect { if (it <= 0.05f) throw kotlinx.coroutines.CancellationException() }
+                }.first { it <= 0.05f }
             }
         }
         shownWords = next
