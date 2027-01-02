@@ -6,7 +6,7 @@
     <string name="player_cover_animation">Album-Cover animieren</string>
     <string name="player_cover_animation_detail">Spielt das animierte Apple-Music-Album-Cover, wenn das Album eins hat; sonst bleibt das Cover still</string>
     <string name="anonymous_title">Anonym-Modus</string>
-    <string name="anonymous_detail">Lokales Tracking pausieren: Zuletzt gesucht und die letzte Sitzung werden nicht gespeichert oder gezeigt. Spotify sieht deine Streams trotzdem, Freunde-Aktivität lässt sich von hier nicht verstecken</string>
+    <string name="anonymous_detail">Spotify wird gar nicht gespielt oder gezählt: Songs kommen nur von Extensions, Downloads oder lokalen Dateien, Spotify und Freunde sehen nichts. Ein Song ohne Extension spielt dann nicht. Zuletzt gesucht und letzte Sitzung werden auch nicht gespeichert</string>
     <string name="track_stats_title">BPM und Tonart anzeigen</string>
     <string name="track_stats_detail">Tempo und Tonart (z. B. 128 BPM · 8A · A minor) in Songlisten anzeigen; Playlists lassen sich auch nach BPM oder Tonart sortieren</string>
     <string name="track_sort_bpm">BPM</string>

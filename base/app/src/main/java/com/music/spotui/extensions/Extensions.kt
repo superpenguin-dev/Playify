@@ -1932,6 +1932,11 @@ object Extensions {
         override suspend fun spotify(extensionId: String, call: SpotifyCall): String {
             if (!MyspotiRuntime.isStarted) throw IllegalStateException("no Spotify account")
             // Playback commands go through the arbiter like myspoti.player's; a dropped one answers null.
+            if (com.music.spotui.data.preferences.AnonymousPref.on && call.area == "player" &&
+                call.method in setOf("play", "resume", "next", "skipTo", "setLocalMute")) {
+                Extensions.log(extensionId, "refused: anonymous mode, Spotify is not played")
+                throw IllegalStateException("anonymous mode: Spotify is not played")
+            }
             if (call.area == "player" && call.method == "setLocalMute") return setLocalMute(extensionId, call)
             if (call.area == "player" && call.method in ARBITRATED && !arbitrate(extensionId, call.method)) return "null"
             if (call.area == "devices" && call.method != "list" && !arbitrate(extensionId, "transfer")) return "null"

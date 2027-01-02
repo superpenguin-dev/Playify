@@ -8,10 +8,13 @@ import androidx.compose.runtime.setValue
 private fun prefs(c: Context) = c.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
 
 /**
- * Anonymous mode: while on, the app keeps no local trace of what plays — recent
- * searches are neither saved nor shown and the resumable last session is not
- * written. Spotify itself still sees the streams (its private session is not
- * available to the web player), so friend activity cannot be hidden from here.
+ * Anonymous mode: while on, Spotify is not played at all — songs come only from
+ * extensions, downloads or local files, extension plays are not counted on the
+ * account (no listen sync, no silent mirror), and a song no extension has is
+ * not played instead of falling back to Spotify. So Spotify and friends see
+ * nothing of it. Recent searches and the last session are not saved either.
+ * Spotify's private session cannot be set from here (the web player reports it
+ * unsupported), which is why anonymous playback avoids Spotify entirely.
  */
 object AnonymousPref {
     private const val KEY = "anonymous_mode"
@@ -20,5 +23,10 @@ object AnonymousPref {
     fun set(c: Context, value: Boolean) {
         on = value
         prefs(c).edit().putBoolean(KEY, value).apply()
+        if (value) {
+            // A running count/mirror ends now, not at the next song.
+            com.music.spotui.extensions.Extensions.mirrorReset("anonymous mode")
+            com.music.spotui.di.AccountSync.listen.refresh()
+        }
     }
 }
