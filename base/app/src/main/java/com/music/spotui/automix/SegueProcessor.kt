@@ -85,11 +85,11 @@ class SegueProcessor : BaseAudioProcessor() {
         d.process(s, frames, at)
         // Ramp plain -> processed (and back on disarm) over ~80 ms: an instant arm
         // dipped/crackled before the mix when the lanes were already off neutral.
-        val step = frames.toFloat() / (format.sampleRate * 0.08f)
+        val ramp = format.sampleRate * 0.08f
         val from = blend
-        blend = if (fadingOut) (blend - step).coerceAtLeast(0f) else (blend + step).coerceAtMost(1f)
+        blend = if (fadingOut) (blend - frames / ramp).coerceAtLeast(0f) else (blend + frames / ramp).coerceAtMost(1f)
         if (from < 1f || fadingOut) for (i in 0 until n) {
-            val k = from + (blend - from) * ((i / format.channelCount) + 1f) / frames
+            val k = (from + (if (fadingOut) -1f else 1f) * ((i / format.channelCount) + 1f) / ramp).coerceIn(0f, 1f)
             s[i] = plain[i] + (s[i] - plain[i]) * k
         }
         if (fadingOut && blend <= 0f) { armed = null; fadingOut = false; deck = null; deckOf = null }
