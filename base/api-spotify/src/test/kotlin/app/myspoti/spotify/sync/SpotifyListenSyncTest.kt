@@ -540,6 +540,8 @@ class SpotifyListenSyncTest {
         runCurrent()
         assertEquals(listOf("pause"), r.page.calls)
         assertEquals(emptyList<String>(), r.host.calls)
+        // The page reports itself paused on the next song, as the pause above left it.
+        r.page.state.value = state(b, paused = true, at = 0, time = testScheduler.currentTime)
         // Local song ends, next starts slowed: mirrored again.
         r.host.now = live(idB, at = 0, rate = 0.8f)
         r.sync.onLocal(r.host.now!!)
