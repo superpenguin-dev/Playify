@@ -73,8 +73,7 @@ class SpotifyListenSync(
     private var localAtMs = 0L
     private var localAtTime = 0L
     private var landed = false
-    /** Off 1x locally: the page finished [waitingUri] first and waits paused for the local end. */
-    private var waitingUri: String? = null
+    private var waitingUri: String? = null // off 1x: page finished first, waits paused for the local end
     private var retries = 0
     private var resends = 0
     /** The plays the sync sent lately: song and when ([clock]), newest last. */
@@ -199,18 +198,13 @@ class SpotifyListenSync(
         val moved = ListenSyncRules.localMoved(localWasPlaying, now.playing, expected, now.positionMs)
         if (uri != localUri) { localUri = uri; failedUri = null; backoffStep = 0 }
         localWasPlaying = now.playing; localAtMs = now.positionMs; localAtTime = time
-        // Played off 1× (slowed/reverb): Spotify's page plays at 1×, unheard, from the same place;
-        // it finishes first and then waits paused until the slowed song ends here (Follow.Wait),
-        // so the play still counts and the next song starts in step. No drift alignment meanwhile.
+        // Off 1× (slowed/reverb): the page plays at 1× unheard, finishes first and waits paused (Follow.Wait).
         if (!ListenSyncRules.eligible(now.live, id?.takeIf(SpotifySyncRules::isTrackId), host.enabled, host.dataSaver)) {
             if (running) stop(if (now.live) "not mirrored: ${now.track.title}" else "a download or a file of the phone plays")
             return
         }
-        if (waitingUri == uri) {
-            // The page is done and paused; only a seek back into the song plays it there again.
-            if (moved && now.playing && now.durationMs > 0 && now.positionMs < now.durationMs - ListenSyncRules.END_WINDOW_MS) {
-                waitingUri = null; start(uri, now.positionMs, now.contextUri)
-            }
+        if (waitingUri == uri) { // page done and paused; a seek back into the song plays it there again
+            if (moved && now.playing && now.durationMs > 0 && now.positionMs < now.durationMs - ListenSyncRules.END_WINDOW_MS) { waitingUri = null; start(uri, now.positionMs, now.contextUri) }
             return
         }
         if (uri != localUri || want?.uri != uri) waitingUri = null
@@ -224,9 +218,7 @@ class SpotifyListenSync(
             sendPlay.runNow()
         }
         val w = want
-        if (now.rate != 1f && running && w?.uri == uri && moved && now.playing && pendingContext == null && !page.playsElsewhere.value) {
-            command(ECHO_MS) { page.seek(now.positionMs) }
-        }
+        if (now.rate != 1f && running && w?.uri == uri && moved && now.playing && pendingContext == null && !page.playsElsewhere.value) command(ECHO_MS) { page.seek(now.positionMs) }
         val local = ListenSyncRules.Local(uri, now.playing, now.positionMs, now.durationMs)
         // Another device has Connect: a pause or a seek from here would act on it.
         val elsewhere = page.playsElsewhere.value
@@ -332,11 +324,9 @@ class SpotifyListenSync(
             } else backOff(w)
             is Follow.Play -> { moved(web, s); followIfHere(f.uri, "${f.uri} picked on another device") { host.playRemotePick(item, s.contextUri, f.positionMs) } }
             is Follow.Align -> command(ECHO_MS) { page.seek(f.ms) }
-            Follow.Wait -> {
-                log("the page finished ${w.uri} at 1× while it plays at ${now.rate}× here: paused there, waiting for the local end")
+            Follow.Wait -> { log("the page finished ${w.uri} at 1×, here ${now.rate}×: paused there, waiting for the local end")
                 waitingUri = w.uri; want = w.copy(paused = true)
-                if (!page.playsElsewhere.value) command(ECHO_MS) { page.pause() }
-            }
+                if (!page.playsElsewhere.value) command(ECHO_MS) { page.pause() } }
             Follow.Back -> if (pendingContext != null) Unit else {
                 log("the page went on to ${web.uri} by itself while ${now.track.title} is to play again here: put back on ${w.uri}, not followed")
                 playNow(w.uri, w.uri)
