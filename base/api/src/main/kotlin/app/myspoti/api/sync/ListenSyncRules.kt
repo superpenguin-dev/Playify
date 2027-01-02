@@ -58,6 +58,8 @@ object ListenSyncRules {
          * song is to play again: put back on the local song, the local player not moved.
          */
         data object Back : Follow
+        /** Off 1x locally: the page finished the song first and waits, paused, for the local end. */
+        data object Wait : Follow
     }
 
     /** Whether [f] takes the local player to another song (a pick, a next or a previous seen on the page). */
@@ -79,7 +81,7 @@ object ListenSyncRules {
     fun onRemote(
         remote: Remote, want: Want, local: Local, quiet: Boolean, landed: Boolean, predictedMs: Long?,
         previousUri: String? = null, gapFromMs: Long? = null, wantAtMs: Long? = null, wantLengthMs: Long = 0,
-        recentUris: Collection<String> = emptyList(), repeats: Boolean = false,
+        recentUris: Collection<String> = emptyList(), repeats: Boolean = false, offRate: Boolean = false,
     ): Follow {
         val late = remote.uri != want.uri && remote.uri in recentUris
         // During an echo, only a third song once it landed is remote (a double skip on another
@@ -95,6 +97,12 @@ object ListenSyncRules {
         val pageEnding = wantLengthMs > 0 && wantAtMs != null && wantLengthMs - wantAtMs < END_WINDOW_MS
         // The local song plays again: the page ending it and going on is its own move, undone.
         if (repeats && local.uri == want.uri && remote.uri != want.uri && (local.nearEnd || pageEnding)) return Follow.Back
+        // Off 1x (slowed/reverb locally): the page plays at 1x, finishes first and waits paused
+        // until the local song ends; its move on is never followed and never pauses the local player.
+        if (offRate && local.uri == want.uri && local.playing) {
+            if (remote.uri != want.uri) return if (landed) Follow.Wait else Follow.Nothing
+            if (remote.paused && !want.paused && pageEnding) return Follow.Wait
+        }
         if (local.uri != want.uri || local.nearEnd || pageEnding) return Follow.Nothing
         if (remote.uri != want.uri) return when (remote.uri) {
             local.nextUri -> Follow.Next
@@ -105,7 +113,7 @@ object ListenSyncRules {
         val jumped = predictedMs != null &&
             (remote.positionMs > predictedMs + DRIFT_MS || remote.positionMs < (gapFromMs ?: predictedMs) - DRIFT_MS)
         if (jumped) return Follow.Seek(remote.positionMs)
-        if (!remote.paused && local.playing && abs(remote.positionMs - local.positionMs) > DRIFT_MS) return Follow.Align(local.positionMs)
+        if (!offRate && !remote.paused && local.playing && abs(remote.positionMs - local.positionMs) > DRIFT_MS) return Follow.Align(local.positionMs)
         return Follow.Nothing
     }
 
@@ -125,7 +133,7 @@ object ListenSyncRules {
      * [remoteAtMs]: where the page should be now, null when unknown. [previousUri]: the song it
      * was asked to be on before [want]'s.
      */
-    fun onLocal(local: Local, want: Want?, stalled: Boolean, quiet: Boolean, remoteAtMs: Long?, previousUri: String? = null): Lead {
+    fun onLocal(local: Local, want: Want?, stalled: Boolean, quiet: Boolean, remoteAtMs: Long?, previousUri: String? = null, offRate: Boolean = false): Lead {
         val paused = !local.playing || stalled
         // A remote skip just moved the page on and the local player still shows the song it
         // left: not a new song to send back there.
@@ -138,8 +146,8 @@ object ListenSyncRules {
             else -> Lead.Nothing
         }
         val off = remoteAtMs != null && abs(remoteAtMs - local.positionMs) > DRIFT_MS
-        if (paused != want.paused) return if (paused) Lead.Pause else Lead.Resume(local.positionMs.takeIf { off })
-        if (!quiet && !paused && off) return Lead.Align(local.positionMs)
+        if (paused != want.paused) return if (paused) Lead.Pause else Lead.Resume(local.positionMs.takeIf { off && !offRate })
+        if (!quiet && !paused && off && !offRate) return Lead.Align(local.positionMs)
         return Lead.Nothing
     }
 
