@@ -101,7 +101,7 @@ internal class MirrorLicenceGuard(
          */
         fun affectsLocal(follow: Follow): Boolean = when (follow) {
             is Follow.Play, Follow.Next, Follow.Previous, Follow.Pause, Follow.Resume, is Follow.Seek -> true
-            Follow.Nothing, Follow.Retry, Follow.Resend, Follow.Back, is Follow.Align -> false
+            Follow.Nothing, Follow.Retry, Follow.Resend, Follow.Back, Follow.Wait, is Follow.Align -> false
         }
 
         /**
@@ -110,7 +110,7 @@ internal class MirrorLicenceGuard(
          */
         fun triggersBackoff(follow: Follow): Boolean = when (follow) {
             is Follow.Play, Follow.Next, Follow.Previous, Follow.Pause, Follow.Retry, Follow.Resend, Follow.Back -> true
-            Follow.Nothing, Follow.Resume, is Follow.Seek, is Follow.Align -> false
+            Follow.Nothing, Follow.Resume, Follow.Wait, is Follow.Seek, is Follow.Align -> false
         }
 
         /** Formats a concise log message describing the suppressed licence-induced page event. */
