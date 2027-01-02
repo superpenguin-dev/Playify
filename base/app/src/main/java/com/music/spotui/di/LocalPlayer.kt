@@ -1189,7 +1189,7 @@ object LocalPlayer {
                 if (mix === run && run.state < MixState.MIXING) cancelMix("deck error ${error.errorCodeName}")
             }
         })
-        val queue // whole queue now: adding items at the cue stalled the song before the mix = (0 until p.mediaItemCount).map(p::getMediaItemAt)
+        val queue = (0 until p.mediaItemCount).map(p::getMediaItemAt) // whole queue now, not at the cue
         if (queue.size > next && queue[next].mediaId == nextId) deck.setMediaItems(queue, next, start) else deck.setMediaItem(item(t), start)
         deck.prepare()
         com.music.spotui.automix.AutoMix.journal("deck preparing ${t.title} from $start ms")
