@@ -82,6 +82,7 @@ class WebListenSync(
     private var want: Want? = null
     private var previousUri: String? = null
     private var landed = false
+    private var waitingUri: String? = null
     private var retries = 0
     private var resends = 0
     private var selfResumes = 0
@@ -143,14 +144,18 @@ class WebListenSync(
         val moved = ListenSyncRules.localMoved(localWasPlaying, now.playing, expected, now.positionMs)
         if (uri != localUri) { localUri = uri; failedUri = null; backoffStep = 0; gaveUp = null; selfResumes = 0 }
         localWasPlaying = now.playing; localAtMs = now.positionMs; localAtTime = time
-        if (now.rate != 1f) {
-            if (running) stop("the song plays at ${now.rate}×, the page plays at 1× only")
-            return
-        }
+        // Off 1× (slowed/reverb): the page plays at 1× unheard and waits paused at its end (Follow.Wait).
         if (!ListenSyncRules.eligible(now.live, id, host.enabled, host.dataSaver)) {
             if (running) stop(if (now.live) "not synced: ${now.track.title}" else "a download or a file of the phone plays")
             return
         }
+        if (waitingUri == uri) {
+            if (moved && now.playing && now.durationMs > 0 && now.positionMs < now.durationMs - ListenSyncRules.END_WINDOW_MS) {
+                waitingUri = null; start(uri, now.positionMs)
+            }
+            return
+        }
+        if (want?.uri != uri) waitingUri = null
         if (running) trackStall(now.playing, now.buffering)
         // The user's own play or seek tries a song again: one backing off, or one left alone.
         if (running && moved && now.playing) {
@@ -158,8 +163,11 @@ class WebListenSync(
             else if (gaveUp == uri) { log("tried again on the page at a play or seek: $uri"); gaveUp = null; selfResumes = 0; note = null; start(uri, now.positionMs) ; return }
         }
         val w = want
+        if (now.rate != 1f && running && w?.uri == uri && moved && now.playing && !pendingStart) {
+            command(timing.echoMs) { page.seek(now.positionMs) }
+        }
         val local = ListenSyncRules.Local(uri, now.playing, now.positionMs, now.durationMs)
-        when (val lead = ListenSyncRules.onLocal(local, w, stalled, echo.quiet(), webAt(w), previousUri)) {
+        when (val lead = ListenSyncRules.onLocal(local, w, stalled, echo.quiet(), webAt(w), previousUri, offRate = now.rate != 1f)) {
             Lead.Nothing -> {}
             is Lead.Start -> start(lead.uri, lead.positionMs)
             Lead.Pause -> { want = w?.copy(paused = true); if (!pendingStart && gaveUp != w?.uri) command(timing.echoMs) { page.pause() } }
@@ -216,7 +224,7 @@ class WebListenSync(
         val quiet = echo.quiet()
         if (quiet) recheck.schedule(echo.remainingMs() + timing.recheckSlackMs)
         val sure = landed && clock() >= recoverUntil
-        val f = ListenSyncRules.onRemote(web, w, local, quiet, sure, predicted, previousUri, gap, wantAt, wantLength, recentUris(), now.repeatsCurrent)
+        val f = ListenSyncRules.onRemote(web, w, local, quiet, sure, predicted, previousUri, gap, wantAt, wantLength, recentUris(), now.repeatsCurrent, offRate = now.rate != 1f)
         if (gaveUp == w.uri) return
         when (f) {
             Follow.Nothing -> {}
@@ -238,6 +246,11 @@ class WebListenSync(
                 if (retries++ < timing.maxRetries + 1) { log("the page went to ${web.uri} by itself: put back on ${w.uri}"); playNow(w.uri) } else backOff(w)
             }
             is Follow.Align -> command(timing.echoMs) { page.seek(f.ms) }
+            Follow.Wait -> {
+                log("the page finished ${w.uri} at 1× while it plays slowed here: paused there, waiting for the local end")
+                waitingUri = w.uri; want = w.copy(paused = true)
+                command(timing.echoMs) { page.pause() }
+            }
             Follow.Back -> if (!pendingStart) { log("the page went on by itself while the song is to play again here: put back on ${w.uri}"); playNow(w.uri) }
         }
     }
@@ -300,7 +313,7 @@ class WebListenSync(
             startWatch()
             log("on")
         }
-        previousUri = want?.uri
+        waitingUri = null; previousUri = want?.uri
         want = Want(uri, paused = false); landed = false; retries = 0; resends = 0; lastWeb = null; gapFrom = null
         failedUri = null; backoffStep = 0; selfResumes = 0
         log("$uri plays unheard on $provider from $at ms")
@@ -341,7 +354,7 @@ class WebListenSync(
         if (!running) return false
         running = false
         generation++
-        want = null; previousUri = null; lastWeb = null; gapFrom = null; landed = false; stalled = false
+        want = null; waitingUri = null; previousUri = null; lastWeb = null; gapFrom = null; landed = false; stalled = false
         recheck.cancel(); sendPlay.cancel(); pendingStart = false; recentPlays.clear(); stallCheck.cancel()
         driftJob?.cancel(); driftJob = null
         watchJob?.cancel(); watchJob = null

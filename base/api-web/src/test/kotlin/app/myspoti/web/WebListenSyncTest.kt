@@ -244,10 +244,10 @@ class WebListenSyncTest {
         assertTrue(r.page.calls.single().startsWith("play $a"), r.page.calls.toString())
     }
 
-    @Test fun `off 1x the song plays alone`() = runTest {
+    @Test fun `off 1x the page still plays at 1x`() = runTest {
         val r = started()
-        r.sync.onLocal(live(rate = 1.25f).also { r.host.now = it })
-        assertFalse(r.sync.running)
+        r.sync.onLocal(live(rate = 0.8f).also { r.host.now = it })
+        assertTrue(r.sync.running)
     }
 
     @Test fun `cookie header parsing keeps the first value of each name`() {

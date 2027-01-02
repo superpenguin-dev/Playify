@@ -669,7 +669,7 @@
     <string name="settings_headset_skip_title">Headphone buttons skip 15 s on podcasts</string>
     <string name="settings_headset_skip_detail">When off, they go to the next or previous episode</string>
     <string name="settings_connect_mirror_title">Count extension plays on your music account</string>
-    <string name="settings_connect_mirror_detail">Plays the song muted in the background on the music account you chose, so it counts in your history (on Spotify, your devices can also control it). Uses a little more data and battery: turn it off if you don\'t need it.</string>
+    <string name="settings_connect_mirror_detail">Plays the song muted in the background on the music account you chose, so it counts in your history (on Spotify, your devices can also control it). Also while slowed down or with reverb: Spotify then plays at normal speed and waits paused until your version ends. Uses a little more data and battery: turn it off if you don\'t need it.</string>
     <string name="explicit_badge">E</string>
     <string name="spotify_plan">Spotify %1$s</string>
     <string name="aa_recent">Recently played</string>

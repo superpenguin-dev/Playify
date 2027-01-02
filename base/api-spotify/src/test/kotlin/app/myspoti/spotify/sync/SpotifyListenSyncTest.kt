@@ -161,10 +161,9 @@ class SpotifyListenSyncTest {
         assertEquals(listOf("here again"), r.host.calls)
     }
 
-    @Test fun `a download, a speed off 1x or the setting off never start the page`() = runTest {
+    @Test fun `a download or the setting off never start the page`() = runTest {
         val r = rig()
         r.sync.onLocal(live(live = false))
-        r.sync.onLocal(live(rate = 1.5f))
         r.host.enabled = false
         r.sync.onLocal(live())
         advanceTimeBy(1_000); runCurrent()
@@ -521,5 +520,32 @@ class SpotifyListenSyncTest {
         r.sync.onProviderState(r.page.state.value!!); runCurrent()
         advanceTimeBy(MirrorLicenceGuard.BACKOFF_MS[0] + 100); runCurrent()
         assertEquals(1, r.page.calls.count { it.startsWith("play $list $b ") }, "backoff should reset to 15 s after healthy playback: ${r.page.calls}")
+    }
+
+    @Test fun `slowed locally the page plays at 1x, waits paused at its end, next song in step`() = runTest {
+        val r = rig()
+        r.host.now = live(rate = 0.8f)
+        r.sync.onLocal(r.host.now!!)
+        advanceTimeBy(SpotifyListenSync.START_COALESCE_MS + 1); runCurrent()
+        assertTrue(r.sync.running)
+        assertTrue(r.page.calls.any { it.startsWith("play $list $a") }, r.page.calls.toString())
+        r.page.state.value = state(a, paused = false, at = 10_300, time = testScheduler.currentTime)
+        r.sync.onProviderState(r.page.state.value!!)
+        advanceTimeBy(SpotifyListenSync.PLAY_ECHO_MS + 1_000); runCurrent()
+        // Spotify finished and went on; local slowed song still plays: page paused, local untouched.
+        r.host.now = live(at = 150_000, rate = 0.8f)
+        r.page.calls.clear()
+        r.page.state.value = state(b, paused = false, at = 0, time = testScheduler.currentTime)
+        r.sync.onProviderState(r.page.state.value!!)
+        runCurrent()
+        assertEquals(listOf("pause"), r.page.calls)
+        assertEquals(emptyList<String>(), r.host.calls)
+        // The page reports itself paused on the next song, as the pause above left it.
+        r.page.state.value = state(b, paused = true, at = 0, time = testScheduler.currentTime)
+        // Local song ends, next starts slowed: mirrored again.
+        r.host.now = live(idB, at = 0, rate = 0.8f)
+        r.sync.onLocal(r.host.now!!)
+        advanceTimeBy(30_000); runCurrent()
+        assertTrue(r.page.calls.any { it.startsWith("play $list $b") }, r.page.calls.toString())
     }
 }

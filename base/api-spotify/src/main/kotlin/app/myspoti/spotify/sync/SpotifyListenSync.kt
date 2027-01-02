@@ -73,6 +73,7 @@ class SpotifyListenSync(
     private var localAtMs = 0L
     private var localAtTime = 0L
     private var landed = false
+    private var waitingUri: String? = null // off 1x: page finished first, waits paused for the local end
     private var retries = 0
     private var resends = 0
     /** The plays the sync sent lately: song and when ([clock]), newest last. */
@@ -197,16 +198,16 @@ class SpotifyListenSync(
         val moved = ListenSyncRules.localMoved(localWasPlaying, now.playing, expected, now.positionMs)
         if (uri != localUri) { localUri = uri; failedUri = null; backoffStep = 0 }
         localWasPlaying = now.playing; localAtMs = now.positionMs; localAtTime = time
-        // Played off 1× (the equalizer's speed): Spotify's page plays music at 1× only, it would
-        // be put back every few seconds; the song plays alone, as with the setting off.
-        if (now.rate != 1f) {
-            if (running) stop("the song plays at ${now.rate}×, Spotify plays at 1× only")
-            return
-        }
+        // Off 1× (slowed/reverb): the page plays at 1× unheard, finishes first and waits paused (Follow.Wait).
         if (!ListenSyncRules.eligible(now.live, id?.takeIf(SpotifySyncRules::isTrackId), host.enabled, host.dataSaver)) {
             if (running) stop(if (now.live) "not mirrored: ${now.track.title}" else "a download or a file of the phone plays")
             return
         }
+        if (waitingUri == uri) { // page done and paused; a seek back into the song plays it there again
+            if (moved && now.playing && now.durationMs > 0 && now.positionMs < now.durationMs - ListenSyncRules.END_WINDOW_MS) { waitingUri = null; start(uri, now.positionMs, now.contextUri) }
+            return
+        }
+        if (uri != localUri || want?.uri != uri) waitingUri = null
         if (running) {
             trackStall(now.playing, now.buffering)
             if (landed && !page.licenceRefusedWithin(LICENCE_SKIP_MS)) licenceGuard.onHealthyPlayback(time, LICENCE_SKIP_MS)
@@ -217,10 +218,11 @@ class SpotifyListenSync(
             sendPlay.runNow()
         }
         val w = want
+        if (now.rate != 1f && running && w?.uri == uri && moved && now.playing && pendingContext == null && !page.playsElsewhere.value) command(ECHO_MS) { page.seek(now.positionMs) }
         val local = ListenSyncRules.Local(uri, now.playing, now.positionMs, now.durationMs)
         // Another device has Connect: a pause or a seek from here would act on it.
         val elsewhere = page.playsElsewhere.value
-        when (val lead = ListenSyncRules.onLocal(local, w, stalled, echo.quiet(), webAt(w), previousUri)) {
+        when (val lead = ListenSyncRules.onLocal(local, w, stalled, echo.quiet(), webAt(w), previousUri, offRate = now.rate != 1f)) {
             Lead.Nothing -> {}
             is Lead.Start -> start(lead.uri, lead.positionMs, now.contextUri)
             // A play still waiting (see [start]) is held instead: nothing plays there yet.
@@ -296,7 +298,7 @@ class SpotifyListenSync(
         if (quiet) recheck.schedule(echo.remainingMs() + RECHECK_SLACK_MS)
         // Recovering from an ad or a reload: a song other than the asked one is the player's own play, sent back.
         val sure = landed && clock() >= recoverUntil
-        val f = ListenSyncRules.onRemote(web, w, local, quiet, sure, predicted, previousUri, gap, wantAt, wantLength, recentUris(), now.repeatsCurrent)
+        val f = ListenSyncRules.onRemote(web, w, local, quiet, sure, predicted, previousUri, gap, wantAt, wantLength, recentUris(), now.repeatsCurrent, offRate = now.rate != 1f)
         // A licence error (4xx or 5xx) makes the page skip songs or pause by itself: never follow
         // onto the local player, and pause + back off instead of hammering Spotify.
         if (f != Follow.Nothing && page.licenceRefusedWithin(LICENCE_SKIP_MS)) { handleLicenceFailure(w, web, s, f); return }
@@ -322,6 +324,9 @@ class SpotifyListenSync(
             } else backOff(w)
             is Follow.Play -> { moved(web, s); followIfHere(f.uri, "${f.uri} picked on another device") { host.playRemotePick(item, s.contextUri, f.positionMs) } }
             is Follow.Align -> command(ECHO_MS) { page.seek(f.ms) }
+            Follow.Wait -> { log("the page finished ${w.uri} at 1×, here ${now.rate}×: paused there, waiting for the local end")
+                waitingUri = w.uri; want = w.copy(paused = true)
+                if (!page.playsElsewhere.value) command(ECHO_MS) { page.pause() } }
             Follow.Back -> if (pendingContext != null) Unit else {
                 log("the page went on to ${web.uri} by itself while ${now.track.title} is to play again here: put back on ${w.uri}, not followed")
                 playNow(w.uri, w.uri)
@@ -450,7 +455,7 @@ class SpotifyListenSync(
             takeoverGraceUntil = clock() + RECOVER_MS
             log("on")
         }
-        handedAway = false
+        handedAway = false; waitingUri = null
         previousUri = want?.uri
         want = Want(uri, paused = false); landed = false; retries = 0; resends = 0; lastWeb = null; gapFrom = null
         failedUri = null; backoffStep = 0
@@ -540,7 +545,7 @@ class SpotifyListenSync(
         running = false
         generation++
         val heard = pauseRemote && want?.paused == false && !page.playsElsewhere.value
-        want = null; previousUri = null; lastWeb = null; gapFrom = null; landed = false; stalled = false
+        want = null; waitingUri = null; previousUri = null; lastWeb = null; gapFrom = null; landed = false; stalled = false
         heldForAd = false; adExpectedUntil = 0L
         recheck.cancel()
         sendPlay.cancel(); pendingContext = null; recentPlays.clear()
