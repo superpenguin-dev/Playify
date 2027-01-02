@@ -24,6 +24,9 @@ class SegueProcessor : BaseAudioProcessor() {
 
     @Volatile private var armed: Armed? = null
     @Volatile private var holding = false
+    /** Plain <-> processed blend: arming/disarming mid-song must not jump the gain or filters. */
+    private var blend = 0f
+    private var plain = FloatArray(0)
     private var deck: SegueDeck? = null
     private var deckOf: Armed? = null
     private var scratch = FloatArray(0)
@@ -37,10 +40,11 @@ class SegueProcessor : BaseAudioProcessor() {
     /** From [SegueSink], on the playback thread, ahead of the buffer it describes. */
     fun mark(sourceUs: Long) { positionUs = sourceUs; marked = true }
 
-    fun arm(plan: SeguePlan, side: LaneSide) { holding = false; armed = Armed(plan, side) }
+    fun arm(plan: SeguePlan, side: LaneSide) { holding = false; fadingOut = false; armed = Armed(plan, side) }
 
     /** Plain copies from the next buffer on: for a side whose lanes have settled on neutral. */
-    fun disarm() { holding = false; armed = null }
+    fun disarm() { holding = false; if (blend <= 0f) armed = null else fadingOut = true }
+    @Volatile private var fadingOut = false
 
     /** The plain song again over a short ramp, then a plain copy: the plan no longer applies. */
     fun release() { if (armed != null) holding = true }
@@ -63,7 +67,7 @@ class SegueProcessor : BaseAudioProcessor() {
         positionUs = at + frames * 1_000_000L / format.sampleRate
         val out = replaceOutputBuffer(size)
         val a = armed
-        if (a == null) { deck = null; deckOf = null; out.put(input); out.flip(); return }
+        if (a == null) { deck = null; deckOf = null; blend = 0f; out.put(input); out.flip(); return }
         if (deckOf !== a) {
             deck = SegueDeck(a.plan, a.side, format.sampleRate, format.channelCount)
             deckOf = a
@@ -76,14 +80,26 @@ class SegueProcessor : BaseAudioProcessor() {
         val pcm = input.order(ByteOrder.nativeOrder())
         if (format.encoding == C.ENCODING_PCM_FLOAT) for (i in 0 until n) s[i] = pcm.getFloat()
         else for (i in 0 until n) s[i] = pcm.getShort() / 32768f
+        if (plain.size < n) plain = FloatArray(n)
+        System.arraycopy(s, 0, plain, 0, n)
         d.process(s, frames, at)
+        // Ramp plain -> processed (and back on disarm) over ~80 ms: an instant arm
+        // dipped/crackled before the mix when the lanes were already off neutral.
+        val ramp = format.sampleRate * 0.08f
+        val from = blend
+        blend = if (fadingOut) (blend - frames / ramp).coerceAtLeast(0f) else (blend + frames / ramp).coerceAtMost(1f)
+        if (from < 1f || fadingOut) for (i in 0 until n) {
+            val k = (from + (if (fadingOut) -1f else 1f) * ((i / format.channelCount) + 1f) / ramp).coerceIn(0f, 1f)
+            s[i] = plain[i] + (s[i] - plain[i]) * k
+        }
+        if (fadingOut && blend <= 0f) { armed = null; fadingOut = false; deck = null; deckOf = null }
         if (format.encoding == C.ENCODING_PCM_FLOAT) for (i in 0 until n) out.putFloat(s[i])
         else for (i in 0 until n) out.putShort((s[i] * 32767f).toInt().coerceIn(-32768, 32767).toShort())
         out.flip()
         if (holding && d.holdSettled) { armed = null; holding = false }
     }
 
-    override fun onReset() { deck = null; deckOf = null; armed = null; holding = false; marked = false; positionUs = 0 }
+    override fun onReset() { deck = null; deckOf = null; armed = null; holding = false; fadingOut = false; blend = 0f; marked = false; positionUs = 0 }
 }
 
 /** Tells the [SegueProcessor] at the head of the chain where each buffer sits in the song. */

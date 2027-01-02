@@ -663,7 +663,6 @@ object LocalPlayer {
         SongPlayer.restoreEngineQueue()
     }
 
-
     // ── AutoMix (see com.music.spotui.automix.AutoMix) ──
     // Two decks, no song ever handed from one player to another: the next song is prepared on a
     // second player (the deck) at its entry point, started muted a little before the mix and brought
@@ -768,7 +767,7 @@ object LocalPlayer {
     /** The analyses for which the policy chose plain playback: no need to ask again every tick. */
     private var noMixFor: Pair<app.myspoti.automix.TrackAnalysis, app.myspoti.automix.TrackAnalysis>? = null
 
-    private const val PREPARE_LEAD_MS = 15_000L
+    private const val PREPARE_LEAD_MS = 25_000L
     /**
      * How long a deck takes from play to sound (ms), learned at each start (about a second in, once
      * the AudioTrack's timestamps hold) and kept: the deck is started that much earlier.
@@ -1190,13 +1189,15 @@ object LocalPlayer {
                 if (mix === run && run.state < MixState.MIXING) cancelMix("deck error ${error.errorCodeName}")
             }
         })
-        deck.setMediaItem(item(t), start)
+        val queue = (0 until p.mediaItemCount).map(p::getMediaItemAt) // whole queue now, not at the cue
+        if (queue.size > next && queue[next].mediaId == nextId) deck.setMediaItems(queue, next, start) else deck.setMediaItem(item(t), start)
         deck.prepare()
         com.music.spotui.automix.AutoMix.journal("deck preparing ${t.title} from $start ms")
     }
 
     private fun startRunUp(run: MixRun) {
         run.state = MixState.PREROLL
+        if (run.plan.segue != null) run.deck.mixVolume = 1f // lanes silent pre-entry: no 0->1 jump later
         run.errors.clear(); run.locked = false
         run.deck.play()
         run.startedAt = android.os.SystemClock.uptimeMillis()
@@ -1273,9 +1274,9 @@ object LocalPlayer {
         if (run.toIndex !in 0 until a.mediaItemCount) return cancelMix("the queue moved")
         if (a.getMediaItemAt(run.toIndex).mediaId != run.toId) return cancelMix("the queue moved")
         val err = run.errors.lastOrNull() ?: 0.0
-        val items = (0 until a.mediaItemCount).map(a::getMediaItemAt)
-        if (run.toIndex > 0) d.addMediaItems(0, items.subList(0, run.toIndex))
-        if (run.toIndex + 1 < items.size) d.addMediaItems(items.subList(run.toIndex + 1, items.size))
+        if (d.mediaItemCount != a.mediaItemCount) { val items = (0 until a.mediaItemCount).map(a::getMediaItemAt)
+            if (run.toIndex > 0) d.addMediaItems(0, items.subList(0, run.toIndex))
+            if (run.toIndex + 1 < items.size) d.addMediaItems(items.subList(run.toIndex + 1, items.size)) }
         d.repeatMode = a.repeatMode
         d.shuffleModeEnabled = false
         mainListener?.let(a::removeListener)
@@ -1298,8 +1299,7 @@ object LocalPlayer {
         // The run-up's nudges (up to 8 %, the pitch with them on a plain plan) were for a muted deck: the
         // mix starts at the plan's own speed, else a fade played the whole incoming song out of tune and
         // jumped back at its end.
-        val startSpeed = (run.plan.speedBAt(a.currentPosition / 1000.0) * rate()).toFloat()
-        d.playbackParameters = mixParameters(run.plan, startSpeed); run.lastSpeed = startSpeed
+        run.lastSpeed // no speed jump at the cue: the lock eases it to the plan's = d.playbackParameters.speed
         SongPlayer.onLocalFade(true, tracks.getOrNull(own))
         com.music.spotui.automix.AutoMix.journal(String.format("mix started (%s), deck %+.0f ms from its place%s", run.plan.style, err, if (run.locked) ", locked" else ""))
         // What a transition of the main player does (not the move to 0:00: the deck starts where the plan says).
@@ -1319,7 +1319,7 @@ object LocalPlayer {
             if (d.playWhenReady && MixPreparation.preserveOutgoing(d.isPlaying, a.isPlaying)) {
                 if (!run.bufferedHold) com.music.spotui.automix.AutoMix.journal("incoming deck buffering: keeping the outgoing song")
                 run.bufferedHold = true
-                a.mixVolume = (a.mixVolume + 0.04f).coerceAtMost(1f); d.mixVolume = 0f
+                a.mixVolume = (a.mixVolume + 0.04f).coerceAtMost(1f); d.mixVolume = (d.mixVolume - 0.1f).coerceAtLeast(0f)
                 run.eqA?.neutral()
                 segueStages[a]?.release()
                 return true

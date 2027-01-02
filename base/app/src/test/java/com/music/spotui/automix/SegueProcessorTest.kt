@@ -63,21 +63,21 @@ class SegueProcessorTest {
         val before = run(p, floats(1024, 0.5f))
         repeat(1024) { assertEquals(0.5f, before.getFloat(), 1e-6f) }
         p.mark(2_000_000)
-        val after = run(p, floats(4096, 0.5f))
-        // The new deck starts past its window: silence, whatever the player's buffers hold before it.
-        repeat(1024) { after.getFloat() }
-        repeat(3072) { assertEquals(0f, after.getFloat(), 0f) }
+        val after = run(p, floats(8192, 0.5f))
+        // Past its window: silence, once the ~80 ms plain->processed blend has ramped in.
+        repeat(4096) { after.getFloat() }
+        repeat(4096) { assertEquals(0f, after.getFloat(), 0f) }
     }
 
     @Test fun sixteenBitAudioPassesThroughTheSameLanes() {
         val p = processor(C.ENCODING_PCM_16BIT)
         p.arm(plan(anchorUs = 0), LaneSide.OUTGOING)
         p.mark(1_000_000)
-        val b = ByteBuffer.allocateDirect(8192).order(ByteOrder.nativeOrder())
-        repeat(4096) { b.putShort(16384) }; b.flip()
+        val b = ByteBuffer.allocateDirect(16384).order(ByteOrder.nativeOrder())
+        repeat(8192) { b.putShort(16384) }; b.flip()
         val out = run(p, b)
-        repeat(2048) { out.getShort() }
-        repeat(2048) { assertEquals(0, out.getShort().toInt()) }
+        repeat(4096) { out.getShort() } // the ~80 ms blend ramp
+        repeat(4096) { assertEquals(0, out.getShort().toInt()) }
     }
 
     @Test fun releasedItReturnsToThePlainSongAndThenDisarms() {

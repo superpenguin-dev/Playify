@@ -1932,6 +1932,8 @@ object Extensions {
         override suspend fun spotify(extensionId: String, call: SpotifyCall): String {
             if (!MyspotiRuntime.isStarted) throw IllegalStateException("no Spotify account")
             // Playback commands go through the arbiter like myspoti.player's; a dropped one answers null.
+            if (com.music.spotui.data.preferences.AnonymousPref.on && call.area == "player" && call.method in setOf("play", "resume", "next", "skipTo", "setLocalMute"))
+                throw IllegalStateException("anonymous mode: Spotify is not played")
             if (call.area == "player" && call.method == "setLocalMute") return setLocalMute(extensionId, call)
             if (call.area == "player" && call.method in ARBITRATED && !arbitrate(extensionId, call.method)) return "null"
             if (call.area == "devices" && call.method != "list" && !arbitrate(extensionId, "transfer")) return "null"
@@ -1940,7 +1942,6 @@ object Extensions {
 
         private val ARBITRATED = setOf("play", "pause", "resume", "seek", "next", "previous", "setShuffle", "setRepeat", "skipTo", "setLocalMute")
 
-        /** The host's side of the mute: only while the local player plays, one extension, rate limited, auto-cleared. */
         private suspend fun setLocalMute(extensionId: String, call: SpotifyCall): String {
             val on = kotlinx.serialization.json.Json.parseToJsonElement(call.argsJson).let { it as? kotlinx.serialization.json.JsonArray }
                 ?.firstOrNull()?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } == "true"
@@ -1948,7 +1949,6 @@ object Extensions {
                 if (!Extensions.mirror.disable(extensionId)) return "null"
                 try { return dispatcher.execute(call) } finally { Extensions.mirrorEndedBy(extensionId) }
             }
-            // Myspoti's own listen sync has the page already ("Count extension plays on Spotify"): it wins.
             if (com.music.spotui.di.AccountSync.holdsSpotify) {
                 val why = "setLocalMute: Revera already plays this song on Spotify (Count extension plays on Spotify)"
                 Extensions.log(extensionId, "refused: $why"); throw IllegalStateException(why)

@@ -1728,6 +1728,8 @@ object SongPlayer {
             else -> null
         }
         val spoken = song.startsWith("episode:") || song.startsWith("chapter:")
+        // Anonymous: episodes have no extension source, and Spotify must not see them.
+        if (spoken && com.music.spotui.data.preferences.AnonymousPref.on) { audioSourcesUnavailable(); return }
         val routedId = if (spoken) null else spotifyTrackIdForPlayback(song)
         if (_activeDevice.value == null && askExtensions && com.music.spotui.extensions.AudioRoute.asks(routedId, com.music.spotui.extensions.Extensions.hasAudioSource(routedId))) {
             val ctx = if (alone) "" else (contextUri ?: contextRegistry[song]).orEmpty()
@@ -1799,7 +1801,8 @@ object SongPlayer {
 
     /** Spotify playback is independent of the library/listen-sync account. */
     val accountPlays: Boolean
-        get() = com.music.spotui.data.preferences.SpotifyAudioSourcePref.on
+        get() = com.music.spotui.data.preferences.SpotifyAudioSourcePref.on &&
+            !com.music.spotui.data.preferences.AnonymousPref.on
 
     /**
      * The song [trackId] ([title] when known) would now go to Spotify for want of an extension: with

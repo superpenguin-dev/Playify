@@ -151,7 +151,7 @@ object AccountSync {
      */
     private object CatalogIds : TrackIdResolver {
         override fun idFor(track: SyncTrack, provider: String): String? {
-            if (!ConnectMirrorPref.on || com.music.spotui.data.DataSaver.active) return null
+            if (!ConnectMirrorPref.on || com.music.spotui.data.preferences.AnonymousPref.on || com.music.spotui.data.DataSaver.active) return null
             if (synchronized(live) { track !in live }) return null
             return com.music.spotui.data.catalog.CatalogRuntime.trackIds.idFor(track, provider)
         }
@@ -283,7 +283,7 @@ object AccountSync {
         override val localActive: Boolean get() = LocalPlayer.active.value || watch != null
         override val routing: Boolean get() = SongPlayer.routing
         /** The setting, for the chosen provider while its account is signed in (none: never). */
-        override val enabled: Boolean get() = ConnectMirrorPref.on && !YtmWebPlayback.active && when (provider) {
+        override val enabled: Boolean get() = ConnectMirrorPref.on && !com.music.spotui.data.preferences.AnonymousPref.on && !YtmWebPlayback.active && when (provider) {
             AccountProviders.YTMUSIC -> YtmRuntime.signedIn && !YtmWebPlayback.active
             AccountProviders.NONE -> false
             else -> true
