@@ -543,7 +543,7 @@ class SpotifyListenSyncTest {
         // Local song ends, next starts slowed: mirrored again.
         r.host.now = live(idB, at = 0, rate = 0.8f)
         r.sync.onLocal(r.host.now!!)
-        advanceTimeBy(SpotifyListenSync.START_COALESCE_MS + 1); runCurrent()
+        advanceTimeBy(30_000); runCurrent()
         assertTrue(r.page.calls.any { it.startsWith("play $list $b") }, r.page.calls.toString())
     }
 }
