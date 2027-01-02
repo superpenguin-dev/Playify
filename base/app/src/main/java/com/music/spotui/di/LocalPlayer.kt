@@ -663,7 +663,6 @@ object LocalPlayer {
         SongPlayer.restoreEngineQueue()
     }
 
-
     // ── AutoMix (see com.music.spotui.automix.AutoMix) ──
     // Two decks, no song ever handed from one player to another: the next song is prepared on a
     // second player (the deck) at its entry point, started muted a little before the mix and brought
@@ -1190,20 +1189,15 @@ object LocalPlayer {
                 if (mix === run && run.state < MixState.MIXING) cancelMix("deck error ${error.errorCodeName}")
             }
         })
-        // The whole queue now, not at the take-over cue: adding items there stalled/crackled
-        // the playing song right before the mix.
-        val queue = (0 until p.mediaItemCount).map(p::getMediaItemAt)
-        if (queue.size > next && queue[next].mediaId == nextId) deck.setMediaItems(queue, next, start)
-        else deck.setMediaItem(item(t), start)
+        val queue // whole queue now: adding items at the cue stalled the song before the mix = (0 until p.mediaItemCount).map(p::getMediaItemAt)
+        if (queue.size > next && queue[next].mediaId == nextId) deck.setMediaItems(queue, next, start) else deck.setMediaItem(item(t), start)
         deck.prepare()
         com.music.spotui.automix.AutoMix.journal("deck preparing ${t.title} from $start ms")
     }
 
     private fun startRunUp(run: MixRun) {
         run.state = MixState.PREROLL
-        // Segue lanes decide the level and are silent before the entry: volume up now,
-        // not as a 0->1 jump when the lanes arm.
-        if (run.plan.segue != null) run.deck.mixVolume = 1f
+        if (run.plan.segue != null) run.deck.mixVolume = 1f // lanes silent pre-entry: no 0->1 jump later
         run.errors.clear(); run.locked = false
         run.deck.play()
         run.startedAt = android.os.SystemClock.uptimeMillis()
@@ -1280,11 +1274,9 @@ object LocalPlayer {
         if (run.toIndex !in 0 until a.mediaItemCount) return cancelMix("the queue moved")
         if (a.getMediaItemAt(run.toIndex).mediaId != run.toId) return cancelMix("the queue moved")
         val err = run.errors.lastOrNull() ?: 0.0
-        if (d.mediaItemCount != a.mediaItemCount) {
-            val items = (0 until a.mediaItemCount).map(a::getMediaItemAt)
+        if (d.mediaItemCount != a.mediaItemCount) { val items = (0 until a.mediaItemCount).map(a::getMediaItemAt)
             if (run.toIndex > 0) d.addMediaItems(0, items.subList(0, run.toIndex))
-            if (run.toIndex + 1 < items.size) d.addMediaItems(items.subList(run.toIndex + 1, items.size))
-        }
+            if (run.toIndex + 1 < items.size) d.addMediaItems(items.subList(run.toIndex + 1, items.size)) }
         d.repeatMode = a.repeatMode
         d.shuffleModeEnabled = false
         mainListener?.let(a::removeListener)
@@ -1307,9 +1299,7 @@ object LocalPlayer {
         // The run-up's nudges (up to 8 %, the pitch with them on a plain plan) were for a muted deck: the
         // mix starts at the plan's own speed, else a fade played the whole incoming song out of tune and
         // jumped back at its end.
-        // No instant speed jump at the cue (a click/pause feel): the lock eases the
-        // run-up speed to the plan's over the next ticks.
-        run.lastSpeed = d.playbackParameters.speed
+        run.lastSpeed // no speed jump at the cue: the lock eases it to the plan's = d.playbackParameters.speed
         SongPlayer.onLocalFade(true, tracks.getOrNull(own))
         com.music.spotui.automix.AutoMix.journal(String.format("mix started (%s), deck %+.0f ms from its place%s", run.plan.style, err, if (run.locked) ", locked" else ""))
         // What a transition of the main player does (not the move to 0:00: the deck starts where the plan says).
